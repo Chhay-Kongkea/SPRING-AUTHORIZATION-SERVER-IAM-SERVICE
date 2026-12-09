@@ -2,6 +2,8 @@ package kh.edu.istad.iam.rest.controller;
 
 import kh.edu.istad.iam.domain.command.UpdatePermissionCommand;
 import kh.edu.istad.iam.domain.usecase.*;
+import kh.edu.istad.iam.rest.dto.request.UpdatePermissionRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -29,18 +31,11 @@ public class PermissionOperationsController {
         this.delete = delete;
     }
 
-    public record UpdateRequest(
-            String resource,
-            String action,
-            String description
-    ) {
-    }
-
     @PatchMapping
     @PreAuthorize("hasAuthority('permission:update')")
     public Object update(
             @PathVariable("permissionUuid") UUID permissionUuid,
-            @RequestBody UpdateRequest request
+            @Valid @RequestBody UpdatePermissionRequest request
     ) {
         return update.execute(new UpdatePermissionCommand(
                 permissionUuid,

@@ -12,6 +12,9 @@ server:
         same-site: lax
 
 iam:
+  public-base-url: ${IAM_PUBLIC_BASE_URL:http://localhost:9000}
+  mail:
+    from: ${IAM_MAIL_FROM:}
   issuer: ${IAM_ISSUER:http://localhost:9000}
   keys:
     public-key-b64: ${IAM_JWK_PUBLIC_KEY_B64:}
@@ -40,6 +43,14 @@ iam:
     password: ${IAM_ADMIN_PASSWORD:}
 
 spring:
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:25}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
   config:
     import:
       - optional:file:.env[.properties]
@@ -49,7 +60,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:9544/iam_db}
     username: ${DB_USERNAME:iteuser}
-    password: ${DB_PASSWORD:kea1213}
+    password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 15
       minimum-idle: 3

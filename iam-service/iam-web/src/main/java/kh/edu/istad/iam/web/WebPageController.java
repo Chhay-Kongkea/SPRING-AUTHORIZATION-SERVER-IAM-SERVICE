@@ -1,3 +1,4 @@
+
 package kh.edu.istad.iam.web;
 
 import kh.edu.istad.iam.domain.command.ChangePasswordCommand;
@@ -21,10 +22,13 @@ import kh.edu.istad.iam.domain.usecase.RegisterUserUseCase;
 import kh.edu.istad.iam.domain.usecase.RevokeConnectedApplicationUseCase;
 import kh.edu.istad.iam.domain.usecase.UnlinkIdentityUseCase;
 import kh.edu.istad.iam.domain.usecase.UpdateUserProfileUseCase;
-import kh.edu.istad.iam.infrastructure.security.IamPrincipals;
+import kh.edu.istad.iam.infrastructure.security.IamPrincipal;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,15 +62,20 @@ public class WebPageController {
     private final CurrentActorProvider currentActor;
     private final String telegramBotUsername;
 
-    public WebPageController(RegisterUserUseCase registerUser, GetUserUseCase getUser,
-                             GetUserAuthoritiesUseCase getAuthorities, UpdateUserProfileUseCase updateProfile,
-                             ChangePasswordUseCase changePassword, GetUserIdentitiesUseCase getIdentities,
-                             UnlinkIdentityUseCase unlinkIdentity,
-                             ListConnectedApplicationsUseCase listConnectedApplications,
-                             RevokeConnectedApplicationUseCase revokeConnectedApplication,
-                             GetClientDisplayNameUseCase getClientDisplayName,
-                             CurrentActorProvider currentActor,
-                             @Value("${iam.telegram.bot-username:}") String telegramBotUsername) {
+    public WebPageController(
+            RegisterUserUseCase registerUser,
+            GetUserUseCase getUser,
+            GetUserAuthoritiesUseCase getAuthorities,
+            UpdateUserProfileUseCase updateProfile,
+            ChangePasswordUseCase changePassword,
+            GetUserIdentitiesUseCase getIdentities,
+            UnlinkIdentityUseCase unlinkIdentity,
+            ListConnectedApplicationsUseCase listConnectedApplications,
+            RevokeConnectedApplicationUseCase revokeConnectedApplication,
+            GetClientDisplayNameUseCase getClientDisplayName,
+            CurrentActorProvider currentActor,
+            @Value("${iam.telegram.bot-username:}") String telegramBotUsername
+    ) {
         this.registerUser = registerUser;
         this.getUser = getUser;
         this.getAuthorities = getAuthorities;
@@ -102,59 +111,121 @@ public class WebPageController {
     }
 
     @PostMapping("/register")
-    public String register(@RequestParam("username") String username, @RequestParam("email") String email,
-                           @RequestParam("givenName") String givenName, @RequestParam("familyName") String familyName,
-                           @RequestParam("password") String password, @RequestParam("confirmPassword") String confirmPassword,
-                           Model model) {
-        Map<String, String> values = Map.of("username", username, "email", email,
-                "givenName", givenName, "familyName", familyName);
+    public String register(
+            @RequestParam("username") String username,
+            @RequestParam("email") String email,
+            @RequestParam("givenName") String givenName,
+            @RequestParam("familyName") String familyName,
+            @RequestParam("password") String password,
+            @RequestParam("confirmPassword") String confirmPassword,
+            Model model
+    ) {
+        Map<String, String> values = Map.of(
+                "username", username,
+                "email", email,
+                "givenName", givenName,
+                "familyName", familyName
+        );
+
         Map<String, String> errors = new LinkedHashMap<>();
-        if (username.isBlank() || username.trim().length() < 3) errors.put("username", "validation.username");
-        if (!email.contains("@")) errors.put("email", "validation.email");
-        if (givenName.isBlank()) errors.put("givenName", "validation.required");
-        if (familyName.isBlank()) errors.put("familyName", "validation.required");
-        if (!STRONG_PASSWORD.matcher(password).matches()) errors.put("password", "validation.password");
-        if (!password.equals(confirmPassword)) errors.put("confirmPassword", "validation.passwordMismatch");
+
+        if (username.isBlank() || username.trim().length() < 3) {
+            errors.put("username", "validation.username");
+        }
+
+        if (!email.contains("@")) {
+            errors.put("email", "validation.email");
+        }
+
+        if (givenName.isBlank()) {
+            errors.put("givenName", "validation.required");
+        }
+
+        if (familyName.isBlank()) {
+            errors.put("familyName", "validation.required");
+        }
+
+        if (!STRONG_PASSWORD.matcher(password).matches()) {
+            errors.put("password", "validation.password");
+        }
+
+        if (!password.equals(confirmPassword)) {
+            errors.put("confirmPassword", "validation.passwordMismatch");
+        }
 
         if (errors.isEmpty()) {
             try {
-                registerUser.execute(new RegisterUserCommand(username, email, password, givenName, familyName, language()));
+                registerUser.execute(new RegisterUserCommand(
+                        username,
+                        email,
+                        password,
+                        givenName,
+                        familyName,
+                        language()
+                ));
+
                 return "redirect:/login?registered";
+
             } catch (ConflictDomainException conflict) {
-                errors.put(conflict.getMessage().toLowerCase().contains("username") ? "username" : "email",
-                        conflict.getMessage().toLowerCase().contains("username")
-                                ? "register.error.usernameTaken" : "register.error.emailTaken");
+                boolean usernameConflict =
+                        conflict.getMessage().toLowerCase().contains("username");
+
+                errors.put(
+                        usernameConflict ? "username" : "email",
+                        usernameConflict
+                                ? "register.error.usernameTaken"
+                                : "register.error.emailTaken"
+                );
+
             } catch (IllegalArgumentException invalid) {
                 errors.put("form", "register.error.generic");
             }
         }
+
         return registerView(model, values, errors);
     }
 
-    private String registerView(Model model, Map<String, String> values, Map<String, String> errors) {
+    private String registerView(
+            Model model,
+            Map<String, String> values,
+            Map<String, String> errors
+    ) {
         model.addAttribute("values", values);
         model.addAttribute("errors", errors);
+
         return "register";
     }
 
     @GetMapping("/oauth2/consent")
-    public String consent(Model model, @RequestParam("client_id") String clientId,
-                          @RequestParam("scope") String scope, @RequestParam("state") String state) {
-        List<String> scopes = Arrays.stream(scope.trim().split("\\s+")).filter(s -> !s.isBlank()).toList();
+    public String consent(
+            Model model,
+            @RequestParam("client_id") String clientId,
+            @RequestParam("scope") String scope,
+            @RequestParam("state") String state
+    ) {
+        List<String> scopes = Arrays.stream(scope.trim().split("\\s+"))
+                .filter(s -> !s.isBlank())
+                .toList();
+
         model.addAttribute("clientId", clientId);
         model.addAttribute("clientName", getClientDisplayName.execute(clientId));
         model.addAttribute("state", state);
         model.addAttribute("scopes", scopes);
+
         return "consent";
     }
 
-
     @GetMapping("/")
-    public String index(Model model, @RequestParam(name = "saved",required = false) String saved,
-                        @RequestParam(name = "passwordChanged", required = false) String passwordChanged) {
+    public String index(
+            Model model,
+            @RequestParam(name = "saved", required = false) String saved,
+            @RequestParam(name = "passwordChanged", required = false) String passwordChanged
+    ) {
         UUID userId = currentUserId();
+
         UserResult user = getUser.execute(userId);
         UserAuthoritiesResult authorities = getAuthorities.execute(userId);
+
         Map<String, String> claims = new LinkedHashMap<>();
         claims.put("sub", user.id().value().toString());
         claims.put("preferred_username", user.username());
@@ -162,20 +233,38 @@ public class WebPageController {
         claims.put("email", user.email());
         claims.put("email_verified", String.valueOf(user.emailVerified()));
         claims.put("locale", user.locale());
+
         model.addAttribute("claims", claims);
         model.addAttribute("roles", authorities.roles().stream().sorted().toList());
         model.addAttribute("permissions", authorities.permissions().stream().sorted().toList());
-        model.addAttribute("notice", saved != null ? "profile.saved"
-                : passwordChanged != null ? "profile.passwordChanged" : "");
+
+        model.addAttribute(
+                "notice",
+                saved != null
+                        ? "profile.saved"
+                        : passwordChanged != null
+                        ? "profile.passwordChanged"
+                        : ""
+        );
+
         return "index";
     }
 
     @GetMapping("/profile/edit")
     public String profileEditForm(Model model) {
         UserResult user = getUser.execute(currentUserId());
-        model.addAttribute("values", Map.of("givenName", user.givenName(), "familyName", user.familyName(),
-                "locale", user.locale()));
+
+        model.addAttribute(
+                "values",
+                Map.of(
+                        "givenName", user.givenName(),
+                        "familyName", user.familyName(),
+                        "locale", user.locale()
+                )
+        );
+
         model.addAttribute("errorKey", "");
+
         return "profile-edit";
     }
 
@@ -189,15 +278,43 @@ public class WebPageController {
             Model model
     ) {
         try {
-            updateProfile.execute(new UpdateUserProfileCommand(currentUserId(), blankToNull(givenName),
-                    blankToNull(familyName), null, blankToNull(nickname), null, null, null, null, null, null,
-                    "km".equals(locale) ? "km" : "en", blankToNull(phoneNumber), null, null, null, null, null));
+            updateProfile.execute(new UpdateUserProfileCommand(
+                    currentUserId(),
+                    blankToNull(givenName),
+                    blankToNull(familyName),
+                    null,
+                    blankToNull(nickname),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    "km".equals(locale) ? "km" : "en",
+                    blankToNull(phoneNumber),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null
+            ));
+
             return "redirect:/?saved";
+
         } catch (IllegalArgumentException | ConflictDomainException invalid) {
-            model.addAttribute("values", Map.of("givenName", givenName, "familyName", familyName,
-                    "nickname", nickname == null ? "" : nickname,
-                    "phoneNumber", phoneNumber == null ? "" : phoneNumber, "locale", locale));
+            model.addAttribute(
+                    "values",
+                    Map.of(
+                            "givenName", givenName,
+                            "familyName", familyName,
+                            "nickname", nickname == null ? "" : nickname,
+                            "phoneNumber", phoneNumber == null ? "" : phoneNumber,
+                            "locale", locale
+                    )
+            );
+
             model.addAttribute("errorKey", "validation.profile");
+
             return "profile-edit";
         }
     }
@@ -205,6 +322,7 @@ public class WebPageController {
     @GetMapping("/profile/password")
     public String changePasswordForm(Model model) {
         model.addAttribute("errorKey", "");
+
         return "change-password";
     }
 
@@ -216,71 +334,142 @@ public class WebPageController {
             Model model
     ) {
         String errorKey = "";
+
         if (!STRONG_PASSWORD.matcher(newPassword).matches()) {
             errorKey = "validation.password";
+
         } else if (!newPassword.equals(confirmPassword)) {
             errorKey = "validation.passwordMismatch";
+
         } else {
             try {
-                changePassword.execute(new ChangePasswordCommand(currentUserId(), currentPassword, newPassword));
+                changePassword.execute(new ChangePasswordCommand(
+                        currentUserId(),
+                        currentPassword,
+                        newPassword
+                ));
+
                 return "redirect:/?passwordChanged";
+
             } catch (InvalidCredentialsDomainException wrong) {
                 errorKey = "password.currentIncorrect";
+
             } catch (IllegalArgumentException same) {
                 errorKey = "password.mustDiffer";
             }
         }
+
         model.addAttribute("errorKey", errorKey);
+
         return "change-password";
     }
 
     @GetMapping("/profile/accounts")
-    public String linkedAccounts(Model model, @RequestParam(name = "linked",required = false) String linked) {
+    public String linkedAccounts(
+            Model model,
+            @RequestParam(name = "linked", required = false) String linked
+    ) {
         model.addAttribute("identities", getIdentities.execute(currentUserId()));
         model.addAttribute("telegramBotUsername", telegramBotUsername);
         model.addAttribute("errorKey", "");
+
         return "linked-accounts";
     }
 
     @PostMapping("/profile/accounts/{identityId}/unlink")
-    public String unlink(@PathVariable("identityId") UUID identityId, Model model) {
+    public String unlink(
+            @PathVariable("identityId") UUID identityId,
+            Model model
+    ) {
         try {
-            unlinkIdentity.execute(new UnlinkIdentityCommand(currentUserId(), identityId));
+            unlinkIdentity.execute(new UnlinkIdentityCommand(
+                    currentUserId(),
+                    identityId
+            ));
+
             return "redirect:/profile/accounts";
+
         } catch (IllegalStateException lastMethod) {
             model.addAttribute("identities", getIdentities.execute(currentUserId()));
             model.addAttribute("telegramBotUsername", telegramBotUsername);
             model.addAttribute("errorKey", "accounts.lastMethod");
+
             return "linked-accounts";
         }
     }
 
     @GetMapping("/profile/apps")
     public String connectedApps(Model model, Authentication authentication) {
-        model.addAttribute("apps", listConnectedApplications.execute(
-                new ConnectedApplicationsQuery(authentication.getName(), currentActor.getCurrentActor())));
+        var apps = listConnectedApplications.execute(
+                new ConnectedApplicationsQuery(
+                        authentication.getName(),
+                        currentActor.getCurrentActor()
+                )
+        );
+
+        model.addAttribute("apps", apps == null ? List.of() : apps);
+
+        return "connected-apps";
+    }
+
+    private String connectedApps(Authentication authentication, Model model) {
+        if (model != null) {
+            model.addAttribute(
+                    "apps",
+                    listConnectedApplications.execute(
+                            new ConnectedApplicationsQuery(
+                                    authentication.getName(),
+                                    currentActor.getCurrentActor()
+                            )
+                    )
+            );
+        }
+
         return "connected-apps";
     }
 
     @PostMapping("/profile/apps/{clientId}/revoke")
-    public String revokeConnectedApp(Authentication authentication, @PathVariable("clientId") String clientId) {
+    public String revokeConnectedApp(
+            Authentication authentication,
+            @PathVariable("clientId") String clientId
+    ) {
         revokeConnectedApplication.execute(new RevokeConnectedApplicationCommand(
-                clientId, authentication.getName(), currentActor.getCurrentActor()));
+                clientId,
+                authentication.getName(),
+                currentActor.getCurrentActor()
+        ));
+
         return "redirect:/profile/apps";
     }
 
     private UUID currentUserId() {
-        UUID userId = IamPrincipals.currentUserId();
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
 
-        if (userId == null) {
-            throw new IllegalStateException("An authenticated IAM user is required");
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw new IllegalStateException(
+                    "An authenticated IAM user is required"
+            );
         }
 
-        return userId;
+        Object principal = authentication.getPrincipal();
+
+        if (principal instanceof IamPrincipal iamPrincipal) {
+            return iamPrincipal.userId();
+        }
+
+        throw new IllegalStateException(
+                "Authenticated principal does not contain an IAM user ID. Principal type: "
+                        + (principal == null ? "null" : principal.getClass().getName())
+        );
     }
 
     private static String language() {
-        return "km".equalsIgnoreCase(LocaleContextHolder.getLocale().getLanguage()) ? "km" : "en";
+        return "km".equalsIgnoreCase(
+                LocaleContextHolder.getLocale().getLanguage()
+        ) ? "km" : "en";
     }
 
     private static String blankToNull(String value) {

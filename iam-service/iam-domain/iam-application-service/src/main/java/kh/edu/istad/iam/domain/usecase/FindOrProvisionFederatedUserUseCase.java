@@ -15,8 +15,8 @@ import kh.edu.istad.iam.domain.result.FederatedUserResult;
 import kh.edu.istad.iam.domain.valueobject.IdentityId;
 import kh.edu.istad.iam.domain.valueobject.UserId;
 
-import java.util.Locale;
 import java.util.UUID;
+import java.util.Locale;
 
 public class FindOrProvisionFederatedUserUseCase {
 
@@ -86,8 +86,10 @@ public class FindOrProvisionFederatedUserUseCase {
             }
 
             identity.updateProviderProfile(
-                    command.email(),
-                    command.emailVerified(),
+                    command.email() == null || command.email().isBlank()
+                            ? identity.getEmail() : normalizeAndValidateEmail(command.email()),
+                    command.email() == null || command.email().isBlank()
+                            ? identity.isEmailVerified() : command.emailVerified(),
                     command.displayName(),
                     command.username(),
                     command.pictureUrl(),
@@ -109,11 +111,8 @@ public class FindOrProvisionFederatedUserUseCase {
             );
         }
 
-        boolean placeholderEmail = command.email() == null || command.email().isBlank();
-        String email = placeholderEmail
-                ? placeholderEmail(command.provider(), command.providerSubject().trim())
-                : normalizeAndValidateEmail(command.email());
-        boolean emailVerified = command.emailVerified() && !placeholderEmail;
+        String email = normalizeAndValidateEmail(command.email());
+        boolean emailVerified = command.emailVerified();
 
         if (userRepository.existsByEmail(email)) {
             throw new ConflictDomainException(
@@ -184,11 +183,6 @@ public class FindOrProvisionFederatedUserUseCase {
                 savedUser.getEmail(),
                 true
         );
-    }
-
-    private static String placeholderEmail(IdentityProvider provider, String subject) {
-        String safeSubject = subject.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "");
-        return provider.name().toLowerCase(Locale.ROOT) + "." + safeSubject + "@users.noreply.iam.invalid";
     }
 
     private String normalizeAndValidateEmail(String email) {

@@ -8,6 +8,9 @@ import kh.edu.istad.iam.domain.usecase.CreatePermissionUseCase;
 import kh.edu.istad.iam.domain.usecase.GetPermissionUseCase;
 import kh.edu.istad.iam.domain.usecase.ListPermissionsUseCase;
 import kh.edu.istad.iam.rest.dto.request.CreatePermissionRequest;
+import kh.edu.istad.iam.rest.dto.response.PageResponse;
+import kh.edu.istad.iam.rest.dto.response.PermissionResponse;
+import kh.edu.istad.iam.rest.support.ResponseMapper;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -52,12 +55,13 @@ public class PermissionController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('permission:read')")
-    public PageResult<PermissionResult> list(
+    public PageResponse<PermissionResponse> list(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "20") int size,
             @RequestParam(name = "sort", defaultValue = "createdAt") String sort,
             @RequestParam(name = "direction", defaultValue = "DESC") PageQuery.SortDirection direction
     ) {
-        return listPermissions.execute(new PageQuery(page, size, sort, direction));
+        return PageResponse.from(listPermissions.execute(new PageQuery(page, size, sort, direction)),
+                ResponseMapper::permission);
     }
 }

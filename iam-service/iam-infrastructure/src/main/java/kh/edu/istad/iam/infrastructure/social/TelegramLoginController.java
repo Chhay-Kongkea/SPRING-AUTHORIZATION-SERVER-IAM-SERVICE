@@ -3,6 +3,7 @@ package kh.edu.istad.iam.infrastructure.social;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import kh.edu.istad.iam.domain.usecase.LoadUserForAuthenticationUseCase;
+import kh.edu.istad.iam.domain.port.out.IdentityRepository;
 import kh.edu.istad.iam.domain.valueobject.IdentityProvider;
 import kh.edu.istad.iam.infrastructure.security.IamPrincipal;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -33,14 +35,19 @@ public class TelegramLoginController {
     private final FederatedIdentityProvisioner provisioner;
     private final LoadUserForAuthenticationUseCase loadUser;
     private final JdbcTemplate jdbcTemplate;
+    private final IdentityRepository identityRepository;
+    private final TelegramPendingRegistrationService pendingRegistration;
 
     public TelegramLoginController(@Value("${iam.telegram.bot-token:}") String botToken,
             FederatedIdentityProvisioner provisioner,
-            LoadUserForAuthenticationUseCase loadUser, JdbcTemplate jdbcTemplate) {
+            LoadUserForAuthenticationUseCase loadUser, JdbcTemplate jdbcTemplate,
+            IdentityRepository identityRepository, TelegramPendingRegistrationService pendingRegistration) {
         this.botToken = botToken;
         this.provisioner = provisioner;
         this.loadUser = loadUser;
         this.jdbcTemplate = jdbcTemplate;
+        this.identityRepository = identityRepository;
+        this.pendingRegistration = pendingRegistration;
     }
 
     @GetMapping("/auth/telegram/callback")
@@ -84,11 +91,8 @@ public class TelegramLoginController {
                 && current.getPrincipal() instanceof IamPrincipal;
 
         Map<String, Object> attributes = new TreeMap<>(data);
-        String email = data.get("email");
-        // Telegram does not provide an email address. If the optional form field
-        // is empty, the domain use case creates a provider-scoped placeholder
-        // address and keeps it unverified until the user adds a real email.
-        if (email != null && !email.isBlank()) attributes.put("email", email);
+        // Telegram does not provide email. It is collected and verified in a
+        // separate server-rendered form; never accept it from this callback.
         attributes.put("email_verified", false);
         String displayName = (data.getOrDefault("first_name", "") + " "
                 + data.getOrDefault("last_name", "")).trim();
@@ -102,21 +106,62 @@ public class TelegramLoginController {
             return "redirect:/profile/accounts?linked";
         }
 
+        if (identityRepository.findByProviderAndSubject(IdentityProvider.TELEGRAM, id).isEmpty()) {
+            String pendingToken = pendingRegistration.create(id, attributes);
+            return "redirect:/auth/telegram/email?token=" + pendingToken;
+        }
+
         var user = provisioner.provision(IdentityProvider.TELEGRAM, id, attributes);
-        IamPrincipal principal = new IamPrincipal(loadUser.execute(user.username()), attributes);
-        var authentication = new UsernamePasswordAuthenticationToken(
-                principal, null, principal.getAuthorities());
+        authenticate(user.username(), attributes, request, response);
+        return "redirect:/";
+    }
+
+    @GetMapping("/auth/telegram/email")
+    public String emailForm(@RequestParam("token") String token, org.springframework.ui.Model model) {
+        model.addAttribute("token", token);
+        model.addAttribute("error", "");
+        return "telegram-email-completion";
+    }
+
+    @PostMapping("/auth/telegram/email")
+    public String submitEmail(@RequestParam("token") String token, @RequestParam("email") String email,
+                              org.springframework.ui.Model model) {
+        try {
+            pendingRegistration.requestEmail(token, email);
+            return "redirect:/auth/telegram/verification-sent";
+        } catch (IllegalArgumentException | IllegalStateException | kh.edu.istad.iam.domain.exception.ConflictDomainException exception) {
+            model.addAttribute("token", token);
+            model.addAttribute("error", exception.getMessage());
+            return "telegram-email-completion";
+        }
+    }
+
+    @GetMapping("/auth/telegram/verification-sent")
+    public String verificationSent() {
+        return "telegram-verification-sent";
+    }
+
+    @GetMapping("/auth/telegram/verify")
+    public String verify(@RequestParam("token") String token, HttpServletRequest request, HttpServletResponse response) {
+        var user = pendingRegistration.verify(token);
+        authenticate(user.username(), Map.of(), request, response);
+        return "redirect:/";
+    }
+
+    private void authenticate(String username, Map<String, Object> attributes,
+                              HttpServletRequest request, HttpServletResponse response) {
+        IamPrincipal principal = new IamPrincipal(loadUser.execute(username), attributes);
+        var authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         new HttpSessionSecurityContextRepository().saveContext(context, request, response);
-        return "redirect:/";
     }
 
     private String telegramHash(Map<String, String> data) {
         try {
             String dataCheckString = new TreeMap<>(data).entrySet().stream()
-                    .filter(entry -> !"hash".equals(entry.getKey()) && !"email".equals(entry.getKey()))
+                    .filter(entry -> !"hash".equals(entry.getKey()))
                     .map(entry -> entry.getKey() + "=" + entry.getValue())
                     .reduce((left, right) -> left + "\n" + right)
                     .orElse("");

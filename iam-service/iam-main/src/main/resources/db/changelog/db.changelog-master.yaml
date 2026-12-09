@@ -39,3 +39,13 @@ databaseChangeLog:
             relativeToChangelogFile: true
             splitStatements: true
             stripComments: false
+
+  - changeSet:
+      id: 005-telegram-pending-registrations
+      author: istad
+      changes:
+        - sqlFile:
+            path: ddl/005-telegram-pending-registrations.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false

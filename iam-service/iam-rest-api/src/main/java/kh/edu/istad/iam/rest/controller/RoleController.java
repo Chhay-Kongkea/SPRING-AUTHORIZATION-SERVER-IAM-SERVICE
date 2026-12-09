@@ -1,7 +1,6 @@
 package kh.edu.istad.iam.rest.controller;
 
 import kh.edu.istad.iam.domain.command.CreateRoleCommand;
-import kh.edu.istad.iam.domain.command.AssignPermissionsToRoleCommand;
 import kh.edu.istad.iam.domain.command.PageQuery;
 import kh.edu.istad.iam.domain.result.PageResult;
 import kh.edu.istad.iam.domain.result.RoleResult;
@@ -11,6 +10,9 @@ import kh.edu.istad.iam.domain.usecase.AssignPermissionsToRoleUseCase;
 import kh.edu.istad.iam.domain.usecase.GetRoleUseCase;
 import kh.edu.istad.iam.domain.usecase.ListRolesUseCase;
 import kh.edu.istad.iam.rest.dto.request.CreateRoleRequest;
+import kh.edu.istad.iam.rest.dto.response.PageResponse;
+import kh.edu.istad.iam.rest.dto.response.RoleSummaryResponse;
+import kh.edu.istad.iam.rest.support.ResponseMapper;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,18 +25,15 @@ import java.util.UUID;
 public class RoleController {
 
     private final CreateRoleUseCase createRole;
-    private final AssignPermissionsToRoleUseCase assignPermissions;
     private final GetRoleUseCase getRole;
     private final ListRolesUseCase listRoles;
 
     public RoleController(
             CreateRoleUseCase createRole,
-            AssignPermissionsToRoleUseCase assignPermissions,
             GetRoleUseCase getRole,
             ListRolesUseCase listRoles
     ) {
         this.createRole = createRole;
-        this.assignPermissions = assignPermissions;
         this.getRole = getRole;
         this.listRoles = listRoles;
     }
@@ -49,17 +48,6 @@ public class RoleController {
                 request.description()
         ));
 
-        if (request.permissionUuids() != null && !request.permissionUuids().isEmpty()) {
-            assignPermissions.execute(new AssignPermissionsToRoleCommand(
-                    role.id().value(),
-                    request.permissionUuids(),
-                    null,
-                    "Assigned during role creation"
-            ));
-
-            return getRole.execute(role.id().value());
-        }
-
         return role;
     }
 
@@ -71,12 +59,13 @@ public class RoleController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('role:read')")
-    public PageResult<RoleSummaryResult> list(
+    public PageResponse<RoleSummaryResponse> list(
             @RequestParam(name = "page",defaultValue = "0") int page,
             @RequestParam(name = "size",defaultValue = "20") int size,
             @RequestParam(name = "sort",defaultValue = "createdAt") String sort,
             @RequestParam(name = "direction",defaultValue = "DESC") PageQuery.SortDirection direction
     ) {
-        return listRoles.execute(new PageQuery(page, size, sort, direction));
+        return PageResponse.from(listRoles.execute(new PageQuery(page, size, sort, direction)),
+                ResponseMapper::roleSummary);
     }
 }

@@ -2,7 +2,6 @@ package kh.edu.istad.iam.rest.controller;
 
 import kh.edu.istad.iam.domain.command.PageQuery;
 import kh.edu.istad.iam.domain.command.CreateUserCommand;
-import kh.edu.istad.iam.domain.command.AssignRolesToUserCommand;
 import kh.edu.istad.iam.domain.command.UpdateUserProfileCommand;
 import kh.edu.istad.iam.domain.result.PageResult;
 import kh.edu.istad.iam.domain.result.UserResult;
@@ -11,6 +10,10 @@ import kh.edu.istad.iam.domain.usecase.*;
 import kh.edu.istad.iam.rest.dto.request.CreateUserRequest;
 import jakarta.validation.Valid;
 import kh.edu.istad.iam.rest.dto.request.UpdateUserProfileRequest;
+import kh.edu.istad.iam.rest.dto.response.PageResponse;
+import kh.edu.istad.iam.rest.dto.response.UserResponse;
+import kh.edu.istad.iam.rest.dto.response.UserSummaryResponse;
+import kh.edu.istad.iam.rest.support.ResponseMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,7 +27,6 @@ import java.util.UUID;
 public class UserController {
 
     private final CreateUserUseCase createUser;
-    private final AssignRolesToUserUseCase assignRoles;
     private final GetUserUseCase getUser;
     private final ListUsersUseCase listUsers;
     private final DeleteUserUseCase deleteUser;
@@ -33,7 +35,6 @@ public class UserController {
 
     public UserController(
             CreateUserUseCase createUser,
-            AssignRolesToUserUseCase assignRoles,
             GetUserUseCase getUser,
             ListUsersUseCase listUsers,
             DeleteUserUseCase deleteUser,
@@ -41,7 +42,6 @@ public class UserController {
             UpdateUserProfileUseCase updateProfile
     ) {
         this.createUser = createUser;
-        this.assignRoles = assignRoles;
         this.getUser = getUser;
         this.listUsers = listUsers;
         this.deleteUser = deleteUser;
@@ -78,77 +78,30 @@ public class UserController {
                 request.address() == null ? null : request.address().country()
         ));
 
-        if (request.roleUuids() != null && !request.roleUuids().isEmpty()) {
-            assignRoles.execute(new AssignRolesToUserCommand(
-                    result.id().value(),
-                    request.roleUuids(),
-                    null,
-                    "Assigned during user creation"
-            ));
-        }
-
         return toResponse(getUser.execute(result.id().value()));
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('user:read')")
-    public PageResult<UserSummaryResult> list(
+    public PageResponse<UserSummaryResponse> list(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "20") int size,
             @RequestParam(name = "sort", defaultValue = "createdAt") String sort,
             @RequestParam(name = "direction", defaultValue = "DESC")
             PageQuery.SortDirection direction
     ) {
-        return listUsers.execute(new PageQuery(page, size, sort, direction));
-    }
-
-    public record ProfilePatch(
-            String givenName,
-            String familyName,
-            String middleName,
-            String nickname,
-            String gender,
-            java.time.LocalDate birthdate,
-            String profileUrl,
-            String pictureUrl,
-            String websiteUrl,
-            String zoneinfo,
-            String locale,
-            String phoneNumber,
-            String streetAddress,
-            String locality,
-            String region,
-            String postalCode,
-            String country
-    ) {
+        return PageResponse.from(listUsers.execute(new PageQuery(page, size, sort, direction)),
+                ResponseMapper::userSummary);
     }
 
     @PatchMapping("/{uuid}")
     @PreAuthorize("hasAuthority('user:update')")
-    public Object update(
+    public UserResponse update(
             @PathVariable("uuid") UUID uuid,
-            @RequestBody ProfilePatch request
+            @Valid @RequestBody UpdateUserProfileRequest request
     ) {
-        return toResponse(updateProfile.execute(new UpdateUserProfileCommand(
-                uuid,
-                request.givenName(),
-                request.familyName(),
-                request.middleName(),
-                request.nickname(),
-                request.gender(),
-                request.birthdate(),
-                request.profileUrl(),
-                request.pictureUrl(),
-                request.websiteUrl(),
-                request.zoneinfo(),
-                request.locale(),
-                request.phoneNumber(),
-                request.streetAddress(),
-                request.locality(),
-                request.region(),
-                request.postalCode(),
-                request.country()
-        )));
+        UserResult updated = updateProfile.execute(toCommand(uuid, request));
+        return ResponseMapper.user(updated, getAuthorities.execute(uuid));
     }
 
     @GetMapping("/{uuid}")

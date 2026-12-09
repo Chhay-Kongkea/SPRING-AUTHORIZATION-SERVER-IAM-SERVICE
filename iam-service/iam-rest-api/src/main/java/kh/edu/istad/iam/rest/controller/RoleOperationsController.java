@@ -3,6 +3,7 @@ package kh.edu.istad.iam.rest.controller;
 import kh.edu.istad.iam.domain.command.*;
 import kh.edu.istad.iam.domain.usecase.*;
 import kh.edu.istad.iam.rest.dto.request.AssignmentRequests;
+import kh.edu.istad.iam.rest.dto.request.UpdateRoleRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -41,16 +42,13 @@ public class RoleOperationsController {
     @PreAuthorize("hasAuthority('role:update')")
     public Object update(
             @PathVariable("roleUuid") UUID roleUuid,
-            @RequestBody MapRequest request
+            @Valid @RequestBody UpdateRoleRequest request
     ) {
         return update.execute(new UpdateRoleCommand(
                 roleUuid,
                 request.name(),
                 request.description()
         ));
-    }
-
-    public record MapRequest(String name, String description) {
     }
 
     @PostMapping("/activate")
