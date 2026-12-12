@@ -1,5 +1,5 @@
 plugins {
-    id 'java-common-conventions'
+    id 'spring-common-conventions'
 }
 
 dependencies {
