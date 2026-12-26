@@ -8,12 +8,15 @@ import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.result.UserResult;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
+
+@Service
 public class CreateUserUseCase {
 
     private final UserRepository userRepository;

@@ -10,6 +10,7 @@ import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.result.UserAuthoritiesResult;
 import kh.edu.istad.iam.domain.valueobject.PermissionEffect;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -17,6 +18,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+@Service
 public class GetUserAuthoritiesUseCase {
 
     private final UserRepository userRepository;

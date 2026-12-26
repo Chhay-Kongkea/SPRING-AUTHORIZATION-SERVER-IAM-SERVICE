@@ -12,6 +12,7 @@ import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.result.RoleResult;
 import kh.edu.istad.iam.domain.valueobject.PermissionId;
 import kh.edu.istad.iam.domain.valueobject.RoleId;
+import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -20,6 +21,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 
+@Service
 public class CreateRoleUseCase {
 
     private final RoleRepository roleRepository;

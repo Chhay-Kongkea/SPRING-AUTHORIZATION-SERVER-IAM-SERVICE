@@ -6,9 +6,11 @@ import kh.edu.istad.iam.domain.command.PageQuery;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.result.PageResult;
 import kh.edu.istad.iam.domain.result.UserSummaryResult;
+import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
+@Service
 public class ListUsersUseCase {
 
     private final UserRepository userRepository;

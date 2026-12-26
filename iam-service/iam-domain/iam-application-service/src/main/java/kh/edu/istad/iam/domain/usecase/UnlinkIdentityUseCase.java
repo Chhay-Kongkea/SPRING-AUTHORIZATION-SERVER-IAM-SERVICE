@@ -8,7 +8,9 @@ import kh.edu.istad.iam.domain.port.out.IdentityRepository;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.valueobject.IdentityId;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
+@Service
 public class UnlinkIdentityUseCase {
 
     private final UserRepository userRepository;

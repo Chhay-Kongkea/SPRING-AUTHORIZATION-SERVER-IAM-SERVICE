@@ -8,12 +8,14 @@ import kh.edu.istad.iam.domain.port.out.PermissionRepository;
 import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.result.RoleResult;
 import kh.edu.istad.iam.domain.valueobject.RoleId;
+import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+@Service
 public class GetRoleUseCase {
 
     private final RoleRepository roleRepository;

@@ -6,9 +6,11 @@ import kh.edu.istad.iam.domain.mapper.IamMapper;
 import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.result.PageResult;
 import kh.edu.istad.iam.domain.result.RoleSummaryResult;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Service
 public class ListRolesUseCase {
 
     private final RoleRepository roleRepository;

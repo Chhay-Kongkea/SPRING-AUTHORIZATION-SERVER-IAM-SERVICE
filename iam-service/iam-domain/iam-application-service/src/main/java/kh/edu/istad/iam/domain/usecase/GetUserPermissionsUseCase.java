@@ -7,11 +7,13 @@ import kh.edu.istad.iam.domain.port.out.PermissionRepository;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.result.UserPermissionResult;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Service
 public class GetUserPermissionsUseCase {
 
     private final UserRepository userRepository;

@@ -11,6 +11,7 @@ import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.valueobject.RoleId;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.List;
 import java.util.UUID;
 
+@Service
 public class AssignRolesToUserUseCase {
 
     private final UserRepository userRepository;

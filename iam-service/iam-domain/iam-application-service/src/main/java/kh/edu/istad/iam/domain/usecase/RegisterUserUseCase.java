@@ -11,12 +11,13 @@ import kh.edu.istad.iam.domain.valueobject.RoleId;
 import java.time.Instant;
 import kh.edu.istad.iam.domain.result.UserResult;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.util.Locale;
 import java.util.Objects;
 
 
-
+@Service
 public class RegisterUserUseCase {
 
     private final UserRepository userRepository;

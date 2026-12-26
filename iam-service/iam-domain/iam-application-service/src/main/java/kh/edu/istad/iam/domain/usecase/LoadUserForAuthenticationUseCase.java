@@ -7,10 +7,12 @@ import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.result.AuthUserResult;
 import kh.edu.istad.iam.domain.result.UserAuthoritiesResult;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
 import java.util.Set;
 
+@Service
 public class LoadUserForAuthenticationUseCase {
 
     private final UserRepository userRepository;

@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import kh.edu.istad.iam.domain.port.out.*;
 
 @Configuration
-public class UseCaseConfiguration {
+public class BeanConfiguration {
 
     @Bean
     ActivatePermissionUseCase activatePermissionUseCase(PermissionRepository permissionRepository,

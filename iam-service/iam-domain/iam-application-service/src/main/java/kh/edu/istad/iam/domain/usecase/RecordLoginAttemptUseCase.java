@@ -5,10 +5,12 @@ import kh.edu.istad.iam.domain.entity.User;
 import kh.edu.istad.iam.domain.exception.NotFoundDomainException;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
+import org.springframework.stereotype.Service;
 
 import java.util.Locale;
 import java.util.Objects;
 
+@Service
 public class RecordLoginAttemptUseCase {
 
     private final UserRepository userRepository;

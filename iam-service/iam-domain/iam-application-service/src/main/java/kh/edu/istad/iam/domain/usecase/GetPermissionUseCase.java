@@ -5,9 +5,11 @@ import kh.edu.istad.iam.domain.mapper.IamMapper;
 import kh.edu.istad.iam.domain.port.out.PermissionRepository;
 import kh.edu.istad.iam.domain.result.PermissionResult;
 import kh.edu.istad.iam.domain.valueobject.PermissionId;
+import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Service
 public class GetPermissionUseCase {
 
     private final PermissionRepository permissionRepository;

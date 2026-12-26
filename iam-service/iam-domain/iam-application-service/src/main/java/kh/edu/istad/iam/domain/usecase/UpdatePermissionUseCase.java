@@ -7,9 +7,11 @@ import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.PermissionRepository;
 import kh.edu.istad.iam.domain.result.PermissionResult;
 import kh.edu.istad.iam.domain.valueobject.PermissionId;
+import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Service
 public class UpdatePermissionUseCase {
 
     private final PermissionRepository permissionRepository;

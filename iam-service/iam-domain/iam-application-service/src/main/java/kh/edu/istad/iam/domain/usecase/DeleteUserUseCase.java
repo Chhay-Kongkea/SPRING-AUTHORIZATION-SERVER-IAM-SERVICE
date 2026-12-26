@@ -5,10 +5,12 @@ import kh.edu.istad.iam.domain.exception.NotFoundDomainException;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import java.util.UUID;
 
+@Service
 public class DeleteUserUseCase {
 
     private final UserRepository userRepository;

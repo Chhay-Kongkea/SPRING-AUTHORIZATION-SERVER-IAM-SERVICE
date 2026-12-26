@@ -7,7 +7,9 @@ import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.IdentityRepository;
 import kh.edu.istad.iam.domain.result.IdentityResult;
 import kh.edu.istad.iam.domain.valueobject.IdentityId;
+import org.springframework.stereotype.Service;
 
+@Service
 public class UpdateIdentityProfileUseCase {
 
     private final IdentityRepository identityRepository;

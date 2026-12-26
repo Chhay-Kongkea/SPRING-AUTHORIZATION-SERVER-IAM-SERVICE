@@ -8,9 +8,11 @@ import kh.edu.istad.iam.domain.port.out.PasswordHasher;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
+@Service
 public class ChangePasswordUseCase {
 
     private final UserRepository userRepository;

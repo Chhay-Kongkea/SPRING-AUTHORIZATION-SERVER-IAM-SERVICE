@@ -7,9 +7,11 @@ import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.result.RoleResult;
 import kh.edu.istad.iam.domain.valueobject.RoleId;
+import org.springframework.stereotype.Service;
 
 import java.util.Set;
 
+@Service
 public class UpdateRoleUseCase {
 
     private final RoleRepository roleRepository;

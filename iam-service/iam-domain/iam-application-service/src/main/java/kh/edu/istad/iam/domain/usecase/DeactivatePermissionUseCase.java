@@ -4,9 +4,11 @@ import kh.edu.istad.iam.domain.entity.Permission;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.PermissionRepository;
 import kh.edu.istad.iam.domain.valueobject.PermissionId;
+import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Service
 public class DeactivatePermissionUseCase {
 
     private final PermissionRepository permissionRepository;

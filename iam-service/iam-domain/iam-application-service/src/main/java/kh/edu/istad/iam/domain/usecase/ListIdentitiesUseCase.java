@@ -6,7 +6,9 @@ import kh.edu.istad.iam.domain.mapper.IamMapper;
 import kh.edu.istad.iam.domain.port.out.IdentityRepository;
 import kh.edu.istad.iam.domain.result.IdentityResult;
 import kh.edu.istad.iam.domain.result.PageResult;
+import org.springframework.stereotype.Service;
 
+@Service
 public class ListIdentitiesUseCase {
 
     private final IdentityRepository identityRepository;

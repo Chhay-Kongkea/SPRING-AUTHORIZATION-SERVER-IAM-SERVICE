@@ -6,8 +6,9 @@ import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.valueobject.PermissionId;
 import kh.edu.istad.iam.domain.valueobject.RoleId;
+import org.springframework.stereotype.Service;
 
-
+@Service
 public class RevokePermissionFromRoleUseCase {
 
     private final RoleRepository roleRepository;

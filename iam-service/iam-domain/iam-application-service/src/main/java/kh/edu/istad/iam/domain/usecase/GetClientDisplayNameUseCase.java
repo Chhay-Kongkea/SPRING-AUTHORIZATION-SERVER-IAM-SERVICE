@@ -3,10 +3,11 @@ package kh.edu.istad.iam.domain.usecase;
 
 
 import kh.edu.istad.iam.domain.port.out.ClientDirectory;
+import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
-
+@Service
 public class GetClientDisplayNameUseCase {
 
     private final ClientDirectory clientDirectory;

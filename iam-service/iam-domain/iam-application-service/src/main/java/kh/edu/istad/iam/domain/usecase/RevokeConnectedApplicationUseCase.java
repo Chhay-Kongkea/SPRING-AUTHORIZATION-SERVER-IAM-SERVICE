@@ -2,9 +2,11 @@ package kh.edu.istad.iam.domain.usecase;
 
 import kh.edu.istad.iam.domain.command.RevokeConnectedApplicationCommand;
 import kh.edu.istad.iam.domain.port.out.ConnectedApplicationsRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
+@Service
 public class RevokeConnectedApplicationUseCase {
     private final ConnectedApplicationsRepository repository;
 

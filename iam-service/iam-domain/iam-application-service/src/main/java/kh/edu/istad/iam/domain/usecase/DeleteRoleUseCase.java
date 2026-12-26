@@ -4,9 +4,11 @@ import kh.edu.istad.iam.domain.entity.Role;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.valueobject.RoleId;
+import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Service
 public class DeleteRoleUseCase {
 
     private final RoleRepository roleRepository;

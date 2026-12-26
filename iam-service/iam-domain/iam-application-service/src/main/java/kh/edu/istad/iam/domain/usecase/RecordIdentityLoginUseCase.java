@@ -4,9 +4,11 @@ import kh.edu.istad.iam.domain.entity.Identity;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.IdentityRepository;
 import kh.edu.istad.iam.domain.valueobject.IdentityId;
+import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Service
 public class RecordIdentityLoginUseCase {
 
     private final IdentityRepository identityRepository;

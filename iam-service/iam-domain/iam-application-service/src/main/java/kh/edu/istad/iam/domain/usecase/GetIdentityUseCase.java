@@ -5,9 +5,11 @@ import kh.edu.istad.iam.domain.mapper.IamMapper;
 import kh.edu.istad.iam.domain.port.out.IdentityRepository;
 import kh.edu.istad.iam.domain.result.IdentityResult;
 import kh.edu.istad.iam.domain.valueobject.IdentityId;
+import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Service
 public class GetIdentityUseCase {
 
     private final IdentityRepository identityRepository;

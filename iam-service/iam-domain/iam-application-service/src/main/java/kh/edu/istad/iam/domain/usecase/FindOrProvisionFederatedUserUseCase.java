@@ -14,10 +14,12 @@ import kh.edu.istad.iam.domain.port.out.RoleRepository;
 import kh.edu.istad.iam.domain.result.FederatedUserResult;
 import kh.edu.istad.iam.domain.valueobject.IdentityId;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 import java.util.Locale;
 
+@Service
 public class FindOrProvisionFederatedUserUseCase {
 
     private final UserRepository userRepository;
