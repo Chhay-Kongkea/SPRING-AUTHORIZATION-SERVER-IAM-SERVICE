@@ -26,6 +26,8 @@ import kh.edu.istad.iam.infrastructure.security.IamPrincipal;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.security.web.savedrequest.RequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -36,12 +38,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.net.URI;
 
 @Controller
 public class WebPageController {
@@ -61,6 +67,7 @@ public class WebPageController {
     private final GetClientDisplayNameUseCase getClientDisplayName;
     private final CurrentActorProvider currentActor;
     private final String telegramBotUsername;
+    private final RequestCache requestCache;
 
     public WebPageController(
             RegisterUserUseCase registerUser,
@@ -74,7 +81,8 @@ public class WebPageController {
             RevokeConnectedApplicationUseCase revokeConnectedApplication,
             GetClientDisplayNameUseCase getClientDisplayName,
             CurrentActorProvider currentActor,
-            @Value("${iam.telegram.bot-username:}") String telegramBotUsername
+            @Value("${iam.telegram.bot-username:}") String telegramBotUsername,
+            RequestCache requestCache
     ) {
         this.registerUser = registerUser;
         this.getUser = getUser;
@@ -88,26 +96,36 @@ public class WebPageController {
         this.getClientDisplayName = getClientDisplayName;
         this.currentActor = currentActor;
         this.telegramBotUsername = telegramBotUsername;
+        this.requestCache = requestCache;
     }
 
     @GetMapping("/login")
     public String login(
-            Model model,
+            HttpServletRequest request,
+            HttpServletResponse response,
             @RequestParam(name = "error", required = false) String error,
             @RequestParam(name = "logout", required = false) String logout,
-            @RequestParam(name = "registered", required = false) String registered
+            @RequestParam(name = "registered", required = false) String registered,
+            @RequestParam(name = "authorize", required = false) String authorize
     ) {
-        model.addAttribute("error", error != null);
-        model.addAttribute("loggedOut", logout != null);
-        model.addAttribute("registered", registered != null);
-        model.addAttribute("telegramBotUsername", telegramBotUsername);
+        SavedRequest savedRequest = requestCache.getRequest(request, response);
+        boolean authorizationPending = savedRequest != null
+                && isAuthorizationRequest(savedRequest.getRedirectUrl());
 
-        return "login";
+        if (authorizationPending && authorize == null) {
+            StringBuilder target = new StringBuilder("redirect:/login?authorize=true");
+            if (error != null) {
+                target.append("&error=true");
+            }
+            return target.toString();
+        }
+
+        return "forward:/index.html";
     }
 
     @GetMapping("/register")
     public String registerForm(Model model) {
-        return registerView(model, Map.of(), Map.of());
+        return "forward:/index.html";
     }
 
     @PostMapping("/register")
@@ -212,7 +230,7 @@ public class WebPageController {
         model.addAttribute("state", state);
         model.addAttribute("scopes", scopes);
 
-        return "consent";
+        return "forward:/index.html";
     }
 
     @GetMapping("/")
@@ -221,33 +239,28 @@ public class WebPageController {
             @RequestParam(name = "saved", required = false) String saved,
             @RequestParam(name = "passwordChanged", required = false) String passwordChanged
     ) {
-        UUID userId = currentUserId();
+        return "forward:/index.html";
+    }
 
-        UserResult user = getUser.execute(userId);
-        UserAuthoritiesResult authorities = getAuthorities.execute(userId);
-
-        Map<String, String> claims = new LinkedHashMap<>();
-        claims.put("sub", user.id().value().toString());
-        claims.put("preferred_username", user.username());
-        claims.put("name", (user.givenName() + " " + user.familyName()).trim());
-        claims.put("email", user.email());
-        claims.put("email_verified", String.valueOf(user.emailVerified()));
-        claims.put("locale", user.locale());
-
-        model.addAttribute("claims", claims);
-        model.addAttribute("roles", authorities.roles().stream().sorted().toList());
-        model.addAttribute("permissions", authorities.permissions().stream().sorted().toList());
-
-        model.addAttribute(
-                "notice",
-                saved != null
-                        ? "profile.saved"
-                        : passwordChanged != null
-                        ? "profile.passwordChanged"
-                        : ""
-        );
-
-        return "index";
+    @GetMapping({
+            "/oidc/callback",
+            "/dashboard",
+            "/forbidden",
+            "/profile",
+            "/security",
+            "/activity",
+            "/deactivation",
+            "/linked-accounts",
+            "/connected-apps",
+            "/admin/clients",
+            "/admin/users",
+            "/admin/roles",
+            "/admin/permissions",
+            "/telegram/email",
+            "/telegram/verification-sent"
+    })
+    public String reactApplication() {
+        return "forward:/index.html";
     }
 
     @GetMapping("/profile/edit")
@@ -464,6 +477,14 @@ public class WebPageController {
                 "Authenticated principal does not contain an IAM user ID. Principal type: "
                         + (principal == null ? "null" : principal.getClass().getName())
         );
+    }
+
+    private boolean isAuthorizationRequest(String target) {
+        try {
+            return "/oauth2/authorize".equals(URI.create(target).getPath());
+        } catch (IllegalArgumentException invalidTarget) {
+            return false;
+        }
     }
 
     private static String language() {

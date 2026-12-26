@@ -5,6 +5,9 @@ import kh.edu.istad.iam.domain.port.out.UserRepository;
 import kh.edu.istad.iam.domain.result.AuthUserResult;
 import kh.edu.istad.iam.domain.usecase.LoadUserForAuthenticationUseCase;
 import kh.edu.istad.iam.domain.valueobject.UserId;
+import kh.edu.istad.iam.domain.port.out.SecuritySessionRepository;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
@@ -17,9 +20,11 @@ import java.util.Map;
 @Component
 public class IamJwtCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext> {
     private final UserRepository users;
+    private final SecuritySessionRepository sessions;
 
-    public IamJwtCustomizer(UserRepository users) {
+    public IamJwtCustomizer(UserRepository users, SecuritySessionRepository sessions) {
         this.users = users;
+        this.sessions = sessions;
     }
 
     @Override
@@ -31,6 +36,17 @@ public class IamJwtCustomizer implements OAuth2TokenCustomizer<JwtEncodingContex
         if (user == null) return;
 
         if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
+            if (context.getAuthorization() != null) {
+                var request = RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                        ? attributes.getRequest() : null;
+                var session = sessions.createOrTouch(
+                        context.getAuthorization().getId(),
+                        principal.userId(),
+                        java.time.Instant.now().plus(context.getRegisteredClient().getTokenSettings().getAccessTokenTimeToLive()),
+                        request == null ? null : request.getRemoteAddr(),
+                        request == null ? null : request.getHeader("User-Agent"));
+                context.getClaims().claim("sid", session.sessionId().toString());
+            }
             List<String> authorities = principal.user().authorities().stream().sorted().toList();
             context.getClaims().claim("authorities", authorities);
             context.getClaims().claim("roles", authorities.stream()

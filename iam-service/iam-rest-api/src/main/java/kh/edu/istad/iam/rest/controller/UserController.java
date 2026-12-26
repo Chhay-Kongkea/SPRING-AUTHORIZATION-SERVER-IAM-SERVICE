@@ -88,9 +88,11 @@ public class UserController {
             @RequestParam(name = "size", defaultValue = "20") int size,
             @RequestParam(name = "sort", defaultValue = "createdAt") String sort,
             @RequestParam(name = "direction", defaultValue = "DESC")
-            PageQuery.SortDirection direction
+            PageQuery.SortDirection direction,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Boolean enabled
     ) {
-        return PageResponse.from(listUsers.execute(new PageQuery(page, size, sort, direction)),
+        return PageResponse.from(listUsers.execute(new PageQuery(page, size, sort, direction), search, enabled),
                 ResponseMapper::userSummary);
     }
 

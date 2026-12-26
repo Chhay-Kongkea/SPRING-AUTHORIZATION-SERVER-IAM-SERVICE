@@ -36,6 +36,8 @@ public class GetUserUseCase {
                 user.getGivenName(),
                 user.getFamilyName(),
                 user.getLocale(),
+                user.getPhoneNumber(),
+                user.getPictureUrl(),
                 user.isEnabled(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()

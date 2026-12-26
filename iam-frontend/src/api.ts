@@ -15,17 +15,6 @@ import { http } from "./lib/axios";
 export const api = http;
 
 export const iamApi = {
-  sessionToken: () => axios.get<{
-    accessToken: string; tokenType: string; expiresIn: number; scope: string; user: Record<string, unknown>;
-  }>("/auth/session-token", { withCredentials: true }).then((response) => response.data),
-  token: (body: { username: string; password: string }) => api.post<{
-    accessToken: string;
-    tokenType: string;
-    expiresIn: number;
-    scope: string;
-    user: Record<string, unknown>;
-    redirectUri?: string;
-  }>("/auth/token", body).then((response) => response.data),
   register: (body: {
     username: string;
     email: string;
@@ -50,7 +39,8 @@ export const iamApi = {
   revokeOtherSessions: () => api.post("/me/sessions/revoke-others"),
   revokeCurrentSession: () => api.post("/me/sessions/current/revoke"),
   loginHistory: (limit = 50) => api.get<LoginAttempt[]>("/me/login-history", { params: { limit } }).then((response) => response.data),
-  users: (page = 0, size = 20) => api.get<Page<User>>("/users", { params: { page, size, sort: "createdAt", direction: "DESC" } }).then((response) => response.data),
+  users: (page = 0, size = 20, search?: string, enabled?: boolean) => api.get<Page<User>>("/users", { params: { page, size, sort: "createdAt", direction: "DESC", search: search || undefined, enabled } }).then((response) => response.data),
+  user: (uuid: string) => api.get<User>(`/users/${uuid}`).then((response) => response.data),
   createUser: (body: Record<string, unknown>) => api.post<User>("/users", body).then((response) => response.data),
   roles: (page = 0, size = 20) => api.get<Page<Role>>("/roles", { params: { page, size, sort: "name", direction: "ASC" } }).then((response) => response.data),
   permissions: (page = 0, size = 20) => api.get<Page<Permission>>("/permissions", { params: { page, size, sort: "name", direction: "ASC" } }).then((response) => response.data),

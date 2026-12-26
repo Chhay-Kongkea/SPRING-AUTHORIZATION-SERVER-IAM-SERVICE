@@ -31,9 +31,9 @@ export type Permission = { uuid: string; name: string; resource: string; action:
 
 export type SecuritySession = {
   sessionId: string;
-  userId: string;
   createdAt: string;
   lastActivityAt: string;
+  expiresAt: string;
   ipAddress: string;
   userAgent?: string;
   current: boolean;
@@ -51,4 +51,4 @@ export type AccountActivity = { id: string; eventType: string; description: stri
 export type AccountDeactivation = { id: string; status: string; reason?: string; requestedAt: string } | null;
 export type ConnectedApplication = { id: string; name: string; scopes: string };
 export type OAuthClient = { id: string; clientId: string; clientName: string; redirectUris: string[]; postLogoutRedirectUris: string[]; grantTypes: string[]; scopes: string[]; authenticationMethod: string };
-export type AdminOverview = { totalUsers: number; activeUsers: number; totalRoles: number; totalPermissions: number; totalClients: number; recentActivity: Array<{ eventType: string; description: string; occurredAt: string }> };
+export type AdminOverview = { totalUsers: number; activeUsers: number; disabledUsers: number; totalRoles: number; totalPermissions: number; totalClients: number; recentActivity: Array<{ eventType: string; description: string; occurredAt: string }> };

@@ -318,6 +318,18 @@ public class UserRepositoryAdapter implements UserRepository {
         );
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<UserSummaryResult> findAll(PageQuery query, String search, Boolean enabled) {
+        if ((search == null || search.isBlank()) && enabled == null) return findAll(query);
+        String sortBy = ALLOWED_SORT_FIELDS.contains(query.sortBy()) ? query.sortBy() : "createdAt";
+        Sort.Direction direction = query.direction() == PageQuery.SortDirection.ASC ? Sort.Direction.ASC : Sort.Direction.DESC;
+        PageRequest pageable = PageRequest.of(query.page(), query.size(), Sort.by(direction, sortBy));
+        var page = userJpaRepository.search(search == null || search.isBlank() ? null : search.trim(), enabled, pageable);
+        var content = page.getContent().stream().map(this::toDomain).map(IamMapper.INSTANCE::toUserSummaryResult).toList();
+        return new PageResult<>(content, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages(), page.isFirst(), page.isLast());
+    }
+
     private User toDomain(UserJpaEntity entity) {
 
         List<UserRole> roles = userRoleJpaRepository

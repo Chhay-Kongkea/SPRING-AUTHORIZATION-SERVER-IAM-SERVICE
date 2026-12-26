@@ -28,4 +28,15 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, Long> {
     org.springframework.data.domain.Page<UserJpaEntity> findAllByDeletedFalse(
             org.springframework.data.domain.Pageable pageable);
 
+    @Query("""
+            select u from UserJpaEntity u where u.deleted = false
+            and (:search is null or lower(u.username) like lower(concat('%', :search, '%'))
+              or lower(u.email) like lower(concat('%', :search, '%'))
+              or lower(u.givenName) like lower(concat('%', :search, '%'))
+              or lower(u.familyName) like lower(concat('%', :search, '%')))
+            and (:enabled is null or u.enabled = :enabled)
+            """)
+    org.springframework.data.domain.Page<UserJpaEntity> search(@Param("search") String search,
+            @Param("enabled") Boolean enabled, org.springframework.data.domain.Pageable pageable);
+
 }

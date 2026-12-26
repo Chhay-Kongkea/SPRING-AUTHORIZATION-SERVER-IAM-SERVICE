@@ -120,7 +120,7 @@ public class TelegramLoginController {
     public String emailForm(@RequestParam("token") String token, org.springframework.ui.Model model) {
         model.addAttribute("token", token);
         model.addAttribute("error", "");
-        return "telegram-email-completion";
+        return "forward:/index.html";
     }
 
     @PostMapping("/auth/telegram/email")
@@ -138,7 +138,7 @@ public class TelegramLoginController {
 
     @GetMapping("/auth/telegram/verification-sent")
     public String verificationSent() {
-        return "telegram-verification-sent";
+        return "forward:/index.html";
     }
 
     @GetMapping("/auth/telegram/verify")

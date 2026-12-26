@@ -12,6 +12,8 @@ public record UserResult(
         String givenName,
         String familyName,
         String locale,
+        String phoneNumber,
+        String pictureUrl,
         boolean enabled,
         Instant createdAt,
         Instant updatedAt

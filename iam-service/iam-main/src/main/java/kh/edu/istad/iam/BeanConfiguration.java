@@ -226,6 +226,50 @@ public class BeanConfiguration {
     }
 
     @Bean
+    RecordLoginHistoryUseCase recordLoginHistoryUseCase(LoginHistoryRepository repository) {
+        return new RecordLoginHistoryUseCase(repository);
+    }
+
+    @Bean
+    ListLoginHistoryUseCase listLoginHistoryUseCase(LoginHistoryRepository repository) {
+        return new ListLoginHistoryUseCase(repository);
+    }
+
+    @Bean
+    ListAccountActivityUseCase listAccountActivityUseCase(AccountActivityRepository repository) {
+        return new ListAccountActivityUseCase(repository);
+    }
+
+    @Bean
+    GetAccountDeactivationUseCase getAccountDeactivationUseCase(AccountDeactivationRepository repository) {
+        return new GetAccountDeactivationUseCase(repository);
+    }
+
+    @Bean
+    RequestAccountDeactivationUseCase requestAccountDeactivationUseCase(AccountDeactivationRepository deactivations,
+                                                                        AccountActivityRepository activity,
+                                                                        UserRepository users,
+                                                                        CurrentActorProvider actor) {
+        return new RequestAccountDeactivationUseCase(deactivations, activity, users, actor);
+    }
+
+    @Bean
+    GetAdminOverviewUseCase getAdminOverviewUseCase(AdminOverviewRepository repository) {
+        return new GetAdminOverviewUseCase(repository);
+    }
+
+    @Bean
+    ListSecuritySessionsUseCase listSecuritySessionsUseCase(SecuritySessionRepository sessions) {
+        return new ListSecuritySessionsUseCase(sessions);
+    }
+
+    @Bean
+    RevokeSecuritySessionUseCase revokeSecuritySessionUseCase(SecuritySessionRepository sessions,
+                                                              AuthorizationGrantRevoker grants) {
+        return new RevokeSecuritySessionUseCase(sessions, grants);
+    }
+
+    @Bean
     RegisterUserUseCase registerUserUseCase(UserRepository userRepository,
                                             PasswordHasher passwordHasher,
                                             CurrentActorProvider currentActorProvider,

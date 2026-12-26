@@ -19,6 +19,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
@@ -37,7 +39,8 @@ public class WebSecurityConfiguration {
             IamOAuth2UserService oauth2UserService,
             IamOidcUserService oidcUserService,
             RequestCache requestCache,
-            SecurityContextRepository securityContextRepository
+            SecurityContextRepository securityContextRepository,
+            CsrfTokenRepository csrfTokenRepository
     ) throws Exception {
 
         http
@@ -53,6 +56,10 @@ public class WebSecurityConfiguration {
                         .requestCache(requestCache)
                 )
 
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                )
+
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
                                 "/login",
@@ -63,6 +70,23 @@ public class WebSecurityConfiguration {
                                 "/auth/telegram/verify",
                                 "/oauth2/authorization/**",
                                 "/login/oauth2/code/**",
+                                "/oidc/callback",
+                                "/oauth2/consent",
+                                "/dashboard",
+                                "/forbidden",
+                                "/profile",
+                                "/security",
+                                "/activity",
+                                "/deactivation",
+                                "/linked-accounts",
+                                "/connected-apps",
+                                "/admin/clients",
+                                "/admin/users",
+                                "/admin/roles",
+                                "/admin/permissions",
+                                "/telegram/email",
+                                "/telegram/verification-sent",
+                                "/index.html",
                                 "/assets/**",
                                 "/css/**",
                                 "/images/**",
@@ -122,6 +146,11 @@ public class WebSecurityConfiguration {
     @Bean
     SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    CsrfTokenRepository csrfTokenRepository() {
+        return CookieCsrfTokenRepository.withHttpOnlyFalse();
     }
 
     private void loginSuccessRedirect(

@@ -86,6 +86,8 @@ public class RegisterUserUseCase {
                 savedUser.getGivenName(),
                 savedUser.getFamilyName(),
                 savedUser.getLocale(),
+                savedUser.getPhoneNumber(),
+                savedUser.getPictureUrl(),
                 savedUser.isEnabled(),
                 savedUser.getCreatedAt(),
                 savedUser.getUpdatedAt()

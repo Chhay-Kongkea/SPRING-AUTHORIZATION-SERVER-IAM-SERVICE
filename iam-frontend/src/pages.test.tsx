@@ -30,9 +30,9 @@ describe("SecurityPage", () => {
     vi.mocked(iamApi.sessions).mockResolvedValue([
       {
         sessionId: "current-session",
-        userId: "user-1",
         createdAt: "2026-12-09T10:00:00Z",
         lastActivityAt: "2026-12-09T10:05:00Z",
+        expiresAt: "2026-12-10T10:05:00Z",
         ipAddress: "127.0.0.1",
         userAgent: "Test Browser",
         current: true

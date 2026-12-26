@@ -24,4 +24,8 @@ public interface UserRepository {
     boolean existsByEmail(String email);
 
     PageResult<UserSummaryResult> findAll(PageQuery query);
+
+    default PageResult<UserSummaryResult> findAll(PageQuery query, String search, Boolean enabled) {
+        return findAll(query);
+    }
 }

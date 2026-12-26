@@ -49,3 +49,33 @@ databaseChangeLog:
             relativeToChangelogFile: true
             splitStatements: true
             stripComments: false
+
+  - changeSet:
+      id: 006-account-history-and-deactivation
+      author: istad
+      changes:
+        - sqlFile:
+            path: ddl/006-account-history-and-deactivation.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+
+  - changeSet:
+      id: 007-account-activity-uuid-compatibility
+      author: istad
+      changes:
+        - sqlFile:
+            path: ddl/007-account-activity-uuid-compatibility.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+
+  - changeSet:
+      id: 008-security-sessions
+      author: istad
+      changes:
+        - sqlFile:
+            path: ddl/008-security-sessions.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false

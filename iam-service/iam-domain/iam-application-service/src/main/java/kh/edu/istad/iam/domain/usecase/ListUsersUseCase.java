@@ -25,4 +25,9 @@ public class ListUsersUseCase {
 
         return userRepository.findAll(query);
     }
+
+    public PageResult<UserSummaryResult> execute(PageQuery query, String search, Boolean enabled) {
+        Objects.requireNonNull(query, "Page query cannot be null");
+        return userRepository.findAll(query, search, enabled);
+    }
 }

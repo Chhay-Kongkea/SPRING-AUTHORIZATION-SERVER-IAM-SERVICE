@@ -1,6 +1,6 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
@@ -12,20 +12,45 @@ import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import { Github, Chrome, Facebook } from "lucide-react";
-import { User } from "oidc-client-ts";
-import { OIDC_STORAGE_KEY } from "../../lib/constants";
-import { AuthError } from "./guards";
+
+function csrfTokenFromCookie() {
+  const entry = document.cookie.split("; ").find((value) => value.startsWith("XSRF-TOKEN="));
+  return entry ? decodeURIComponent(entry.substring("XSRF-TOKEN=".length)) : "";
+}
 
 export function LoginPage({ error }: { error?: string }) {
   const auth = useAuth();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
-  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const reason = new URLSearchParams(window.location.search).get("reason");
+  const reason = searchParams.get("reason");
+  const authorizationLogin = searchParams.get("authorize") === "true";
   const message = error ?? (reason === "session-expired" ? t("sessionExpired") : t("loginHint"));
+  const isSubmitting = auth.activeNavigator === "signinRedirect";
+
+  const startSignIn = () => {
+    setLoginError("");
+    void auth.signinRedirect({
+      state: { returnTo: location.state?.from ?? "/dashboard" }
+    }).catch(() => setLoginError("Unable to start sign in."));
+  };
+
+  const submitCredentials = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const token = csrfTokenFromCookie();
+    if (!token) {
+      setLoginError("Unable to start secure sign in. Please refresh and try again.");
+      return;
+    }
+    const form = event.currentTarget;
+    const csrf = document.createElement("input");
+    csrf.type = "hidden";
+    csrf.name = "_csrf";
+    csrf.value = token;
+    form.appendChild(csrf);
+    HTMLFormElement.prototype.submit.call(form);
+  };
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-6 lg:grid lg:grid-cols-2 lg:gap-6">
@@ -36,62 +61,58 @@ export function LoginPage({ error }: { error?: string }) {
       </section>
       <section className="flex min-h-[calc(100vh-3rem)] items-center justify-center rounded-3xl bg-white p-6 shadow-xl md:p-12"><Card className="w-full max-w-md border-0 shadow-none"><CardHeader><h1 className="text-3xl font-extrabold tracking-tight">{t("signIn")}</h1><p className="text-sm leading-6 text-slate-500">{message}</p></CardHeader><CardContent>
         <Alert className="mb-5 border-violet-200 bg-violet-50 text-violet-900"><AlertDescription>{t("oidcNotice")}</AlertDescription></Alert>
-        <form className="space-y-4" onSubmit={async (event) => {
-          event.preventDefault();
-          setLoginError("");
-          setIsSubmitting(true);
-          const form = new FormData(event.currentTarget);
-          try {
-            const result = await iamApi.token({
-              username: String(form.get("username") ?? ""),
-              password: String(form.get("password") ?? "")
-            });
-            const user = new User({
-              access_token: result.accessToken,
-              token_type: result.tokenType,
-              expires_at: Math.floor(Date.now() / 1000) + result.expiresIn,
-              scope: result.scope,
-              profile: result.user as never,
-              userState: { returnTo: location.state?.from ?? "/" }
-            });
-            sessionStorage.setItem(OIDC_STORAGE_KEY, user.toStorageString());
-            const redirectUri = result.redirectUri?.startsWith("/")
-              ? result.redirectUri
-              : String(location.state?.from ?? "/");
-            window.location.assign(redirectUri);
-          } catch (cause) {
-            setLoginError(axios.isAxiosError(cause) && cause.response?.status === 401
-              ? t("invalidCredentials")
-              : t("loginFailed"));
-          } finally {
-            setIsSubmitting(false);
-          }
-        }}>
-          <div className="space-y-2"><Label htmlFor="login-username">{t("usernameOrEmail")}</Label><Input id="login-username" name="username" type="text" autoComplete="username" placeholder={t("usernamePlaceholder")} /></div>
-          <div className="space-y-2"><Label htmlFor="login-password">{t("password")}</Label><div className="relative"><Input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder={t("passwordPlaceholder")} className="pr-20" /><button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-violet-50 hover:text-violet-700" onClick={() => setShowPassword((value) => !value)}>{showPassword ? t("hidePassword") : t("showPassword")}</button></div></div>
+        {authorizationLogin ? <form className="space-y-4" method="post" action="/login" onSubmit={submitCredentials}>
+          <div className="space-y-2"><Label htmlFor="login-username">{t("usernameOrEmail")}</Label><Input id="login-username" name="username" type="text" autoComplete="username" required /></div>
+          <div className="space-y-2"><Label htmlFor="login-password">{t("password")}</Label><Input id="login-password" name="password" type="password" autoComplete="current-password" required /></div>
+          {searchParams.has("error") && <p className="text-sm font-medium text-red-600">{t("invalidCredentials")}</p>}
           {loginError && <p className="text-sm font-medium text-red-600">{loginError}</p>}
-          <Button size="lg" type="submit" className="w-full" disabled={isSubmitting}>{isSubmitting ? t("redirecting") : t("signIn")}</Button>
-        </form>
-        <div className="my-6 flex items-center gap-3 text-xs font-semibold text-slate-400"><span className="h-px flex-1 bg-slate-200" />{t("orContinueWith")}<span className="h-px flex-1 bg-slate-200" /></div>
-        <div className="grid gap-3 sm:grid-cols-3"><a className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:border-violet-300 hover:bg-violet-50" href="/oauth2/authorization/google"><Chrome size={17} />Google</a><a className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:border-violet-300 hover:bg-violet-50" href="/oauth2/authorization/github"><Github size={17} />GitHub</a><a className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:border-violet-300 hover:bg-violet-50" href="/oauth2/authorization/facebook"><Facebook size={17} />Facebook</a></div>
+          <Button size="lg" type="submit" className="w-full">{t("signIn")}</Button>
+        </form> : <div className="space-y-4">
+          {loginError && <p className="text-sm font-medium text-red-600">{loginError}</p>}
+          <Button size="lg" type="button" className="w-full" disabled={auth.isLoading || Boolean(auth.activeNavigator)} onClick={startSignIn}>{isSubmitting ? t("redirecting") : t("signIn")}</Button>
+        </div>}
         <p className="mt-6 text-center text-sm text-slate-500">{t("noAccount")} <a className="font-bold text-violet-700 hover:underline" href="/register">{t("createAccount")}</a></p>
       </CardContent></Card></section>
     </div>
   );
 }
 
-export function SocialCallbackPage() {
-  const navigate = useNavigate();
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    void iamApi.sessionToken().then((result) => {
-      const user = new User({ access_token: result.accessToken, token_type: result.tokenType,
-        expires_at: Math.floor(Date.now() / 1000) + result.expiresIn, scope: result.scope, profile: result.user as never });
-      sessionStorage.setItem(OIDC_STORAGE_KEY, user.toStorageString());
-      navigate("/dashboard", { replace: true });
-    }).catch(() => setError("Unable to complete social sign in."));
-  }, [navigate]);
-  return error ? <AuthError error={error} /> : <div className="app-loading" role="status">Completing sign in…</div>;
+export function ConsentPage() {
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("client_id") ?? "";
+  const state = searchParams.get("state") ?? "";
+  const scopes = (searchParams.get("scope") ?? "").split(/\s+/).filter(Boolean);
+  const [error, setError] = useState("");
+
+  const submitConsent = (allow: boolean) => {
+    const csrfToken = csrfTokenFromCookie();
+    if (!csrfToken) {
+      setError("Unable to continue securely. Please refresh and try again.");
+      return;
+    }
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = "/oauth2/authorize";
+    const add = (name: string, value: string) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.value = value;
+      form.appendChild(input);
+    };
+    add("_csrf", csrfToken);
+    add("client_id", clientId);
+    add("state", state);
+    if (allow) scopes.forEach((scope) => add("scope", scope));
+    document.body.appendChild(form);
+    HTMLFormElement.prototype.submit.call(form);
+  };
+
+  return <div className="min-h-screen bg-slate-100 p-4 md:p-6"><Card className="mx-auto mt-12 max-w-xl"><CardHeader><h1 className="text-2xl font-extrabold">Authorize application</h1><p className="text-sm text-slate-500">{clientId} is requesting access to your IAM account.</p></CardHeader><CardContent>
+    <ul className="mb-6 list-disc space-y-2 pl-5 text-sm text-slate-700">{scopes.map((scope) => <li key={scope}>{scope}</li>)}</ul>
+    {error && <p className="mb-4 text-sm font-medium text-red-600">{error}</p>}
+    <div className="flex gap-3"><Button type="button" onClick={() => submitConsent(true)}>Allow</Button><Button type="button" variant="outline" onClick={() => submitConsent(false)}>Cancel</Button></div>
+  </CardContent></Card></div>;
 }
 
 const registrationSchema = z.object({

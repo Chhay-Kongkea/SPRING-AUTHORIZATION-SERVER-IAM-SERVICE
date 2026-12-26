@@ -1,5 +1,8 @@
 package kh.edu.istad.iam.rest.config;
 
+import kh.edu.istad.iam.domain.port.out.SecuritySessionRepository;
+import kh.edu.istad.iam.domain.port.out.UserRepository;
+import kh.edu.istad.iam.rest.security.RevokedSessionFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -14,6 +17,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.core.convert.converter.Converter;
 import tools.jackson.databind.ObjectMapper;
 
@@ -37,7 +41,8 @@ public class ApiSecurityConfiguration {
 
     @Bean
     @Order(2)
-    SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, SecuritySessionRepository sessions,
+                                               UserRepository users) throws Exception {
         http.securityMatcher("/api/**")
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -55,6 +60,8 @@ public class ApiSecurityConfiguration {
                         .accessDeniedHandler((request, response, exception) ->
                                 writeProblem(response, 403, "Forbidden", "You do not have the required authority"))
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+
+        http.addFilterAfter(new RevokedSessionFilter(sessions, users), BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }

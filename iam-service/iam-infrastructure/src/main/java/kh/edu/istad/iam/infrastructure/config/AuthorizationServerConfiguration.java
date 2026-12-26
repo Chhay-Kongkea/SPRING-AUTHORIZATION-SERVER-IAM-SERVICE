@@ -54,6 +54,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
@@ -67,7 +68,6 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.Collection;
-import java.util.Set;
 import java.util.UUID;
 import kh.edu.istad.iam.domain.result.AuthUserResult;
 import java.util.Map;
@@ -87,13 +87,12 @@ public class AuthorizationServerConfiguration {
             OAuth2TokenGenerator<?> tokenGenerator,
             OidcClaimsMapper claimsMapper,
             SecurityContextRepository securityContextRepository,
-            RequestCache requestCache) throws Exception {
+            RequestCache requestCache,
+            CsrfTokenRepository csrfTokenRepository) throws Exception {
 
         MediaTypeRequestMatcher htmlMatcher =
                 new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
 
-
-        htmlMatcher.setIgnoredMediaTypes(Set.of(MediaType.ALL));
 
         http.oauth2AuthorizationServer(server -> {
                     http.securityMatcher(server.getEndpointsMatcher());
@@ -128,6 +127,7 @@ public class AuthorizationServerConfiguration {
                 .securityContext(context -> context
                         .securityContextRepository(securityContextRepository))
                 .requestCache(cache -> cache.requestCache(requestCache))
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
                 .exceptionHandling(exceptions ->
                         exceptions.defaultAuthenticationEntryPointFor(
                                 new LoginUrlAuthenticationEntryPoint("/login"),

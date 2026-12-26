@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintViolationException;
 import kh.edu.istad.iam.domain.exception.ConflictDomainException;
 import kh.edu.istad.iam.domain.exception.InvalidCredentialsDomainException;
 import kh.edu.istad.iam.domain.exception.NotFoundDomainException;
+import kh.edu.istad.iam.domain.exception.ForbiddenDomainException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -99,6 +100,11 @@ public class ApiExceptionHandler {
                 exception.getMessage(),
                 "not-found"
         );
+    }
+
+    @ExceptionHandler(ForbiddenDomainException.class)
+    ProblemDetail domainForbidden(ForbiddenDomainException exception) {
+        return problem(HttpStatus.FORBIDDEN, "Forbidden", exception.getMessage(), "forbidden");
     }
 
     // Handle missing static resources, such as favicon.ico

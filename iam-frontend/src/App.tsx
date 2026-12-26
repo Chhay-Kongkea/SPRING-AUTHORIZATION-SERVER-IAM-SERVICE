@@ -5,7 +5,7 @@ import { useAuth } from "react-oidc-context";
 import { LayoutDashboard, Link2, LockKeyhole, LogOut, Menu, ShieldCheck, UserCircle, Users, KeyRound } from "lucide-react";
 import { useUiStore } from "./store";
 import { DashboardPage, ProfilePage, SecurityPage, LinkedAccountsPage, ConnectedApplicationsPage, ClientsPage, UsersPage, RolesPage, PermissionsPage, NotFoundPage } from "./pages";
-import { LoginPage, RegisterPage, SocialCallbackPage, TelegramEmailPage, TelegramVerificationSentPage } from "./features/auth/AuthPages";
+import { ConsentPage, LoginPage, RegisterPage, TelegramEmailPage, TelegramVerificationSentPage } from "./features/auth/AuthPages";
 import { AuthCallbackPage, AuthError, ForbiddenPage, PublicOnly, RequireAuth, RequireAuthority } from "./features/auth/guards";
 import { hasAnyAuthority } from "./lib/permissions";
 import { AccountActivityPage, DeactivationPage, ProfilePage as SelfServiceProfilePage } from "./features/account/SelfServicePages";
@@ -41,8 +41,10 @@ export default function App() {
     <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
     <Route path="/telegram/email" element={<TelegramEmailPage />} />
     <Route path="/telegram/verification-sent" element={<TelegramVerificationSentPage />} />
+    <Route path="/auth/telegram/email" element={<TelegramEmailPage />} />
+    <Route path="/auth/telegram/verification-sent" element={<TelegramVerificationSentPage />} />
     <Route path="/oidc/callback" element={<AuthCallbackPage />} />
-    <Route path="/social/callback" element={<SocialCallbackPage />} />
+    <Route path="/oauth2/consent" element={<ConsentPage />} />
     <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
     <Route path="/forbidden" element={<RequireAuth><ForbiddenPage /></RequireAuth>} />
     <Route path="/profile" element={<RequireAuth><SelfServiceProfilePage /></RequireAuth>} />

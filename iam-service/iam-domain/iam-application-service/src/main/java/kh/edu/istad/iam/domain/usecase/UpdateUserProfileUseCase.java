@@ -65,6 +65,8 @@ public class UpdateUserProfileUseCase {
                 updatedUser.getGivenName(),
                 updatedUser.getFamilyName(),
                 updatedUser.getLocale(),
+                updatedUser.getPhoneNumber(),
+                updatedUser.getPictureUrl(),
                 updatedUser.isEnabled(),
                 updatedUser.getCreatedAt(),
                 updatedUser.getUpdatedAt()

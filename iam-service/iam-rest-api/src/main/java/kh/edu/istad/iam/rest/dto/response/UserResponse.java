@@ -11,6 +11,8 @@ public record UserResponse(
         boolean emailVerified,
         String name,
         String locale,
+        String phoneNumber,
+        String pictureUrl,
         boolean enabled,
         List<RoleRef> roles,
         Instant createdAt,

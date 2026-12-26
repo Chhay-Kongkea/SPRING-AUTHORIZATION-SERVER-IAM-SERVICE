@@ -25,7 +25,7 @@ public class ResponseMapper {
 
     public static UserResponse user(UserResult user, UserAuthoritiesResult authorities) {
         return new UserResponse(user.id().value(), user.username(), user.email(), user.emailVerified(),
-                (user.givenName() + " " + user.familyName()).trim(), user.locale(), user.enabled(),
+                (user.givenName() + " " + user.familyName()).trim(), user.locale(), user.phoneNumber(), user.pictureUrl(), user.enabled(),
                 authorities.roleGrants().stream()
                         .map(role -> new UserResponse.RoleRef(role.uuid(), role.name()))
                         .sorted(Comparator.comparing(UserResponse.RoleRef::name))
