@@ -1,6 +1,8 @@
 package kh.edu.istad.iam.domain.usecase;
 
 import kh.edu.istad.iam.domain.entity.Permission;
+import kh.edu.istad.iam.domain.exception.ConflictDomainException;
+import kh.edu.istad.iam.domain.exception.NotFoundDomainException;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.PermissionRepository;
 import kh.edu.istad.iam.domain.valueobject.PermissionId;
@@ -31,7 +33,18 @@ public class DeletePermissionUseCase {
         Permission permission = permissionRepository
                 .findById(new PermissionId(permissionUuid))
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Permission not found"));
+                        new NotFoundDomainException("Permission not found: " + permissionUuid));
+
+        if (permission.isSystem()) {
+            throw new ConflictDomainException("System permission cannot be deleted: " + permission.getName());
+        }
+
+        long activeAssignments = permissionRepository.countActiveAssignments(permission.getId());
+        if (activeAssignments > 0) {
+            throw new ConflictDomainException(
+                    "Cannot delete permission " + permission.getName() + " while it has "
+                            + activeAssignments + " active role/user assignment(s)");
+        }
 
         String actor = currentActorProvider.getCurrentActor();
 

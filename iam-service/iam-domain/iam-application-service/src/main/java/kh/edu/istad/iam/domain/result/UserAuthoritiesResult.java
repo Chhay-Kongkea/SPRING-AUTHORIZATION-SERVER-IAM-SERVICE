@@ -12,9 +12,20 @@ public record UserAuthoritiesResult(
         String userId,
         Set<String> roles,
         Set<String> permissions,
+        Set<String> roleDerivedPermissions,
         List<RoleGrant> roleGrants,
         List<DirectPermission> directPermissions
 ) {
+    public UserAuthoritiesResult(
+            String userId,
+            Set<String> roles,
+            Set<String> permissions,
+            List<RoleGrant> roleGrants,
+            List<DirectPermission> directPermissions
+    ) {
+        this(userId, roles, permissions, Set.of(), roleGrants, directPermissions);
+    }
+
     public record RoleGrant(
             UUID uuid,
             String name,

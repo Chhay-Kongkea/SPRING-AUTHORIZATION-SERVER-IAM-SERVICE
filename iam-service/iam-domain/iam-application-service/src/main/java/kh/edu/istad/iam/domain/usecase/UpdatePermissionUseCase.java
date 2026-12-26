@@ -2,6 +2,8 @@ package kh.edu.istad.iam.domain.usecase;
 
 import kh.edu.istad.iam.domain.command.UpdatePermissionCommand;
 import kh.edu.istad.iam.domain.entity.Permission;
+import kh.edu.istad.iam.domain.exception.ConflictDomainException;
+import kh.edu.istad.iam.domain.exception.NotFoundDomainException;
 import kh.edu.istad.iam.domain.mapper.IamMapper;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.PermissionRepository;
@@ -56,11 +58,11 @@ public class UpdatePermissionUseCase {
         Permission permission = permissionRepository
                 .findById(new PermissionId(permissionUuid))
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Permission not found"));
+                        new NotFoundDomainException("Permission not found: " + permissionUuid));
 
         if (!permission.getName().equals(name)
                 && permissionRepository.existsByName(name)) {
-            throw new IllegalArgumentException(
+            throw new ConflictDomainException(
                     "Permission already exists: " + name
             );
         }

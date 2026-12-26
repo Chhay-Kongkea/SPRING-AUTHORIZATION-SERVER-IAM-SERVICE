@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 @Service
@@ -39,16 +40,14 @@ public class GetUserAuthoritiesUseCase {
 
         Objects.requireNonNull(userUuid, "User ID cannot be null");
 
-        User user = userRepository.findById(
-                new UserId(userUuid)
-        ).orElseThrow(() -> new NotFoundDomainException(
-                "User not found: " + userUuid
-        ));
+        User user = userRepository.findById(new UserId(userUuid))
+                .orElseThrow(() -> new NotFoundDomainException("User not found: " + userUuid));
 
-        Set<String> roles = new HashSet<>();
+        Set<String> roles = new TreeSet<>();
         java.util.List<UserAuthoritiesResult.RoleGrant> roleGrants = new java.util.ArrayList<>();
         java.util.List<UserAuthoritiesResult.DirectPermission> direct = new java.util.ArrayList<>();
-        Set<String> grantedPermissions = new HashSet<>();
+        Set<String> roleDerivedPermissions = new TreeSet<>();
+        Set<String> grantedPermissions = new TreeSet<>();
         Set<String> deniedPermissions = new HashSet<>();
 
         Instant now = Instant.now();
@@ -57,35 +56,24 @@ public class GetUserAuthoritiesUseCase {
                 .filter(assignment -> assignment.isActive())
                 .filter(assignment ->
                         assignment.getExpiresAt() == null
-                                || assignment.getExpiresAt().isAfter(now)
-                )
+                                || assignment.getExpiresAt().isAfter(now))
                 .forEach(assignment -> {
-
-                    Role role = roleRepository.findById(
-                            assignment.getRoleId()
-                    ).orElse(null);
-
+                    Role role = roleRepository.findById(assignment.getRoleId()).orElse(null);
                     if (role == null || !role.isActive()) {
                         return;
                     }
-
                     roles.add(role.getName());
                     roleGrants.add(new UserAuthoritiesResult.RoleGrant(
                             role.getId().value(), role.getName(), assignment.getExpiresAt()));
 
                     role.getPermissions().stream()
-                            .filter(RolePermission -> RolePermission.isActive())
-                            .filter(RolePermission ->
-                                    RolePermission.getExpiresAt() == null
-                                            || RolePermission.getExpiresAt().isAfter(now)
-                            )
+                            .filter(rp -> rp.isActive())
+                            .filter(rp -> rp.getExpiresAt() == null || rp.getExpiresAt().isAfter(now))
                             .forEach(rolePermission -> {
-
-                                Permission permission = permissionRepository.findById(
-                                        rolePermission.getPermissionId()
-                                ).orElse(null);
-
+                                Permission permission = permissionRepository
+                                        .findById(rolePermission.getPermissionId()).orElse(null);
                                 if (permission != null && permission.isActive()) {
+                                    roleDerivedPermissions.add(permission.getName());
                                     grantedPermissions.add(permission.getName());
                                 }
                             });
@@ -95,14 +83,10 @@ public class GetUserAuthoritiesUseCase {
                 .filter(assignment -> assignment.isActive())
                 .filter(assignment ->
                         assignment.getExpiresAt() == null
-                                || assignment.getExpiresAt().isAfter(now)
-                )
+                                || assignment.getExpiresAt().isAfter(now))
                 .forEach(assignment -> {
-
-                    Permission permission = permissionRepository.findById(
-                            assignment.getPermissionId()
-                    ).orElse(null);
-
+                    Permission permission = permissionRepository
+                            .findById(assignment.getPermissionId()).orElse(null);
                     if (permission == null || !permission.isActive()) {
                         return;
                     }
@@ -124,6 +108,7 @@ public class GetUserAuthoritiesUseCase {
                 user.getId().value().toString(),
                 roles,
                 grantedPermissions,
+                roleDerivedPermissions,
                 roleGrants,
                 direct
         );

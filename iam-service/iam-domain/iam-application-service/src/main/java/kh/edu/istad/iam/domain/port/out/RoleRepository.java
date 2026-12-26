@@ -19,4 +19,12 @@ public interface RoleRepository {
 
     PageResult<Role> findAll(PageQuery query);
 
+    default PageResult<Role> findAll(PageQuery query, String search, Boolean active) {
+        return findAll(query);
+    }
+
+    default long countActiveUsers(RoleId roleId) {
+        return 0L;
+    }
+
 }

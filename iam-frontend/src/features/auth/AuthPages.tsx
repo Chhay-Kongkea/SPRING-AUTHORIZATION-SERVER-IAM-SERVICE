@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
@@ -12,10 +12,35 @@ import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { fetchCsrfToken, type CsrfTokenPayload } from "./csrf";
 
-function csrfTokenFromCookie() {
-  const entry = document.cookie.split("; ").find((value) => value.startsWith("XSRF-TOKEN="));
-  return entry ? decodeURIComponent(entry.substring("XSRF-TOKEN=".length)) : "";
+function useCsrfToken(enabled: boolean, refreshKey = "") {
+  const [csrf, setCsrf] = useState<CsrfTokenPayload | null>(null);
+  const [loading, setLoading] = useState(enabled);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    if (!enabled) return;
+    setLoading(true);
+    setError("");
+    try {
+      const payload = await fetchCsrfToken();
+      setCsrf(payload);
+    } catch {
+      setCsrf(null);
+      setError("Unable to initialize secure sign in. Please refresh and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [enabled]);
+
+  useEffect(() => {
+    if (enabled) {
+      void load();
+    }
+  }, [enabled, refreshKey, load]);
+
+  return { csrf, loading, error, reload: load };
 }
 
 export function LoginPage({ error }: { error?: string }) {
@@ -26,6 +51,11 @@ export function LoginPage({ error }: { error?: string }) {
   const [loginError, setLoginError] = useState("");
   const reason = searchParams.get("reason");
   const authorizationLogin = searchParams.get("authorize") === "true";
+  const hasAuthError = searchParams.has("error");
+  const { csrf, loading: csrfLoading, error: csrfError, reload: reloadCsrf } = useCsrfToken(
+    authorizationLogin,
+    `${location.search}`
+  );
   const message = error ?? (reason === "session-expired" ? t("sessionExpired") : t("loginHint"));
   const isSubmitting = auth.activeNavigator === "signinRedirect";
 
@@ -37,20 +67,15 @@ export function LoginPage({ error }: { error?: string }) {
   };
 
   const submitCredentials = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const token = csrfTokenFromCookie();
-    if (!token) {
-      setLoginError("Unable to start secure sign in. Please refresh and try again.");
-      return;
+    setLoginError("");
+    if (!csrf?.token) {
+      event.preventDefault();
+      setLoginError("Security token is still initializing. Please try again.");
+      void reloadCsrf();
     }
-    const form = event.currentTarget;
-    const csrf = document.createElement("input");
-    csrf.type = "hidden";
-    csrf.name = "_csrf";
-    csrf.value = token;
-    form.appendChild(csrf);
-    HTMLFormElement.prototype.submit.call(form);
   };
+
+  const displayError = loginError || csrfError;
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-6 lg:grid lg:grid-cols-2 lg:gap-6">
@@ -62,11 +87,12 @@ export function LoginPage({ error }: { error?: string }) {
       <section className="flex min-h-[calc(100vh-3rem)] items-center justify-center rounded-3xl bg-white p-6 shadow-xl md:p-12"><Card className="w-full max-w-md border-0 shadow-none"><CardHeader><h1 className="text-3xl font-extrabold tracking-tight">{t("signIn")}</h1><p className="text-sm leading-6 text-slate-500">{message}</p></CardHeader><CardContent>
         <Alert className="mb-5 border-violet-200 bg-violet-50 text-violet-900"><AlertDescription>{t("oidcNotice")}</AlertDescription></Alert>
         {authorizationLogin ? <form className="space-y-4" method="post" action="/login" onSubmit={submitCredentials}>
+          {csrf && <input type="hidden" name={csrf.parameterName} value={csrf.token} />}
           <div className="space-y-2"><Label htmlFor="login-username">{t("usernameOrEmail")}</Label><Input id="login-username" name="username" type="text" autoComplete="username" required /></div>
           <div className="space-y-2"><Label htmlFor="login-password">{t("password")}</Label><Input id="login-password" name="password" type="password" autoComplete="current-password" required /></div>
-          {searchParams.has("error") && <p className="text-sm font-medium text-red-600">{t("invalidCredentials")}</p>}
-          {loginError && <p className="text-sm font-medium text-red-600">{loginError}</p>}
-          <Button size="lg" type="submit" className="w-full">{t("signIn")}</Button>
+          {hasAuthError && <p className="text-sm font-medium text-red-600">{t("invalidCredentials")}</p>}
+          {displayError && <p className="text-sm font-medium text-red-600">{displayError}</p>}
+          <Button size="lg" type="submit" className="w-full" disabled={csrfLoading || !csrf?.token}>{csrfLoading ? t("loading") : t("signIn")}</Button>
         </form> : <div className="space-y-4">
           {loginError && <p className="text-sm font-medium text-red-600">{loginError}</p>}
           <Button size="lg" type="button" className="w-full" disabled={auth.isLoading || Boolean(auth.activeNavigator)} onClick={startSignIn}>{isSubmitting ? t("redirecting") : t("signIn")}</Button>
@@ -82,12 +108,14 @@ export function ConsentPage() {
   const clientId = searchParams.get("client_id") ?? "";
   const state = searchParams.get("state") ?? "";
   const scopes = (searchParams.get("scope") ?? "").split(/\s+/).filter(Boolean);
+  const { csrf, loading: csrfLoading, error: csrfError, reload: reloadCsrf } = useCsrfToken(true);
   const [error, setError] = useState("");
 
   const submitConsent = (allow: boolean) => {
-    const csrfToken = csrfTokenFromCookie();
-    if (!csrfToken) {
-      setError("Unable to continue securely. Please refresh and try again.");
+    setError("");
+    if (!csrf?.token) {
+      setError("Unable to continue securely. Please try again.");
+      void reloadCsrf();
       return;
     }
     const form = document.createElement("form");
@@ -100,7 +128,7 @@ export function ConsentPage() {
       input.value = value;
       form.appendChild(input);
     };
-    add("_csrf", csrfToken);
+    add(csrf.parameterName, csrf.token);
     add("client_id", clientId);
     add("state", state);
     if (allow) scopes.forEach((scope) => add("scope", scope));
@@ -108,10 +136,12 @@ export function ConsentPage() {
     HTMLFormElement.prototype.submit.call(form);
   };
 
+  const displayError = error || csrfError;
+
   return <div className="min-h-screen bg-slate-100 p-4 md:p-6"><Card className="mx-auto mt-12 max-w-xl"><CardHeader><h1 className="text-2xl font-extrabold">Authorize application</h1><p className="text-sm text-slate-500">{clientId} is requesting access to your IAM account.</p></CardHeader><CardContent>
     <ul className="mb-6 list-disc space-y-2 pl-5 text-sm text-slate-700">{scopes.map((scope) => <li key={scope}>{scope}</li>)}</ul>
-    {error && <p className="mb-4 text-sm font-medium text-red-600">{error}</p>}
-    <div className="flex gap-3"><Button type="button" onClick={() => submitConsent(true)}>Allow</Button><Button type="button" variant="outline" onClick={() => submitConsent(false)}>Cancel</Button></div>
+    {displayError && <p className="mb-4 text-sm font-medium text-red-600">{displayError}</p>}
+    <div className="flex gap-3"><Button type="button" disabled={csrfLoading || !csrf?.token} onClick={() => submitConsent(true)}>Allow</Button><Button type="button" variant="outline" disabled={csrfLoading || !csrf?.token} onClick={() => submitConsent(false)}>Cancel</Button></div>
   </CardContent></Card></div>;
 }
 
@@ -160,7 +190,34 @@ export function TelegramEmailPage() {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const error = params.get("error");
-  return <div className="login"><form className="card login-card" method="post" action="/auth/telegram/email"><h1>Complete Telegram sign in</h1><p className="muted">Verify your email to finish creating your account.</p>{error && <p className="text-error">{error}</p>}<input type="hidden" name="token" value={token} /><label>Email<input className="input" name="email" type="email" required /></label><button className="button" type="submit">Continue</button></form></div>;
+  const { csrf, loading: csrfLoading, error: csrfError, reload: reloadCsrf } = useCsrfToken(true);
+  const [submitError, setSubmitError] = useState("");
+  const displayError = error || submitError || csrfError;
+  return (
+    <div className="login">
+      <form
+        className="card login-card"
+        method="post"
+        action="/auth/telegram/email"
+        onSubmit={(event) => {
+          setSubmitError("");
+          if (!csrf?.token) {
+            event.preventDefault();
+            setSubmitError("Security token is still initializing. Please try again.");
+            void reloadCsrf();
+          }
+        }}
+      >
+        <h1>Complete Telegram sign in</h1>
+        <p className="muted">Verify your email to finish creating your account.</p>
+        {displayError && <p className="text-error">{displayError}</p>}
+        {csrf && <input type="hidden" name={csrf.parameterName} value={csrf.token} />}
+        <input type="hidden" name="token" value={token} />
+        <label>Email<input className="input" name="email" type="email" required /></label>
+        <button className="button" type="submit" disabled={csrfLoading || !csrf?.token}>Continue</button>
+      </form>
+    </div>
+  );
 }
 
 export function TelegramVerificationSentPage() {

@@ -1,10 +1,9 @@
 package kh.edu.istad.iam;
 
+import kh.edu.istad.iam.domain.port.out.*;
 import kh.edu.istad.iam.domain.usecase.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import kh.edu.istad.iam.domain.port.out.*;
 
 @Configuration
 public class BeanConfiguration {
@@ -25,16 +24,27 @@ public class BeanConfiguration {
     AssignPermissionsToRoleUseCase assignPermissionsToRoleUseCase(RoleRepository roleRepository,
                                                                   PermissionRepository permissionRepository,
                                                                   CurrentActorProvider currentActorProvider) {
-        return new AssignPermissionsToRoleUseCase(roleRepository,
-                permissionRepository, currentActorProvider);
+        return new AssignPermissionsToRoleUseCase(roleRepository, permissionRepository, currentActorProvider);
     }
 
     @Bean
     AssignRolesToUserUseCase assignRolesToUserUseCase(UserRepository userRepository,
                                                       RoleRepository roleRepository,
+                                                      PermissionRepository permissionRepository,
                                                       CurrentActorProvider currentActorProvider) {
         return new AssignRolesToUserUseCase(userRepository, roleRepository,
-                currentActorProvider);
+                permissionRepository, currentActorProvider);
+    }
+
+    @Bean
+    AuditLogService auditLogService(AuditLogRepository repository,
+                                    CurrentActorProvider currentActorProvider) {
+        return new AuditLogService(repository, currentActorProvider);
+    }
+
+    @Bean
+    SystemSettingsService systemSettingsService(SystemSettingRepository repository) {
+        return new SystemSettingsService(repository);
     }
 
     @Bean
@@ -297,14 +307,16 @@ public class BeanConfiguration {
 
     @Bean
     RevokePermissionFromUserUseCase revokePermissionFromUserUseCase(UserRepository userRepository,
+                                                                    PermissionRepository permissionRepository,
                                                                     CurrentActorProvider currentActorProvider) {
-        return new RevokePermissionFromUserUseCase(userRepository, currentActorProvider);
+        return new RevokePermissionFromUserUseCase(userRepository, permissionRepository, currentActorProvider);
     }
 
     @Bean
     RevokeRoleFromUserUseCase revokeRoleFromUserUseCase(UserRepository userRepository,
+                                                        RoleRepository roleRepository,
                                                         CurrentActorProvider currentActorProvider) {
-        return new RevokeRoleFromUserUseCase(userRepository, currentActorProvider);
+        return new RevokeRoleFromUserUseCase(userRepository, roleRepository, currentActorProvider);
     }
 
     @Bean
@@ -334,8 +346,9 @@ public class BeanConfiguration {
 
     @Bean
     UpdateRoleUseCase updateRoleUseCase(RoleRepository roleRepository,
+                                        PermissionRepository permissionRepository,
                                         CurrentActorProvider currentActorProvider) {
-        return new UpdateRoleUseCase(roleRepository, currentActorProvider);
+        return new UpdateRoleUseCase(roleRepository, permissionRepository, currentActorProvider);
     }
 
     @Bean

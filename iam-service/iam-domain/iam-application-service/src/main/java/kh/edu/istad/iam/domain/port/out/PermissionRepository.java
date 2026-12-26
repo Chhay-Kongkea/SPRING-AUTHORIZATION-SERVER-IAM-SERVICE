@@ -18,4 +18,12 @@ public interface PermissionRepository {
     boolean existsByName(String name);
 
     PageResult<Permission> findAll(PageQuery query);
+
+    default PageResult<Permission> findAll(PageQuery query, String search, Boolean active) {
+        return findAll(query);
+    }
+
+    default long countActiveAssignments(PermissionId permissionId) {
+        return 0L;
+    }
 }

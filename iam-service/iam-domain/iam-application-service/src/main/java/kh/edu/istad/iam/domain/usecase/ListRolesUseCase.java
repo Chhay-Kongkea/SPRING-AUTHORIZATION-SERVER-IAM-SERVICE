@@ -22,12 +22,16 @@ public class ListRolesUseCase {
     }
 
     public PageResult<RoleSummaryResult> execute(PageQuery query) {
+        return execute(query, null, null);
+    }
+
+    public PageResult<RoleSummaryResult> execute(PageQuery query, String search, Boolean active) {
 
         if (query == null) {
             throw new IllegalArgumentException("Page query is required");
         }
 
-        PageResult<Role> rolePage = roleRepository.findAll(query);
+        PageResult<Role> rolePage = roleRepository.findAll(query, search, active);
 
         List<RoleSummaryResult> summaries = rolePage.content()
                 .stream()

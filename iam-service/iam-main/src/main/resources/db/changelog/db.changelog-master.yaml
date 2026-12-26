@@ -79,3 +79,13 @@ databaseChangeLog:
             relativeToChangelogFile: true
             splitStatements: true
             stripComments: false
+
+  - changeSet:
+      id: 009-audit-logs-and-system-settings
+      author: istad
+      changes:
+        - sqlFile:
+            path: ddl/009-audit-logs-and-system-settings.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false

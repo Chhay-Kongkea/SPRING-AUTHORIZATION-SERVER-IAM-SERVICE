@@ -330,6 +330,23 @@ public class UserRepositoryAdapter implements UserRepository {
         return new PageResult<>(content, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages(), page.isFirst(), page.isLast());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<java.util.UUID, java.util.List<ActiveRoleRef>> findActiveRolesByUserIds(
+            java.util.Collection<java.util.UUID> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        var rows = userRoleJpaRepository.findActiveAssignmentsByUserUuids(userIds);
+        java.util.Map<java.util.UUID, java.util.List<ActiveRoleRef>> result = new java.util.HashMap<>();
+        for (var row : rows) {
+            result.computeIfAbsent(row.getUser().getUuid(), ignored -> new java.util.ArrayList<>())
+                    .add(new ActiveRoleRef(row.getRole().getUuid(), row.getRole().getName()));
+        }
+        result.values().forEach(list -> list.sort(java.util.Comparator.comparing(ActiveRoleRef::name)));
+        return result;
+    }
+
     private User toDomain(UserJpaEntity entity) {
 
         List<UserRole> roles = userRoleJpaRepository

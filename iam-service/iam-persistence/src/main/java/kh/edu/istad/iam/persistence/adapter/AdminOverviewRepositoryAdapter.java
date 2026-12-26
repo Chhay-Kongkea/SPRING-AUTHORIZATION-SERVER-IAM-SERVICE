@@ -11,10 +11,10 @@ public class AdminOverviewRepositoryAdapter implements AdminOverviewRepository {
     private final JdbcTemplate jdbc;
     public AdminOverviewRepositoryAdapter(JdbcTemplate jdbc) { this.jdbc = jdbc; }
     public AdminOverviewResult load() {
-        Long total = count("select count(*) from users where deleted = false");
-        Long active = count("select count(*) from users where deleted = false and enabled = true");
-        Long roles = count("select count(*) from roles where deleted = false");
-        Long permissions = count("select count(*) from permissions where deleted = false");
+        Long total = count("select count(*) from users where is_deleted = false");
+        Long active = count("select count(*) from users where is_deleted = false and enabled = true");
+        Long roles = count("select count(*) from roles where is_deleted = false");
+        Long permissions = count("select count(*) from permissions where is_deleted = false");
         Long clients = count("select count(*) from oauth2_registered_client");
         List<AccountActivityResult> activity = jdbc.query("""
                 select id, event_type, description, occurred_at from account_activity

@@ -13,11 +13,19 @@ public interface SecuritySessionRepository {
 
     List<SecuritySessionResult> findActiveByUserId(UUID userId, Instant now, UUID currentSessionId);
 
+    default List<SecuritySessionResult> findAllByUserId(UUID userId, Instant now) {
+        return findActiveByUserId(userId, now, null);
+    }
+
     Optional<SecuritySessionResult> findById(UUID sessionId);
 
     void revoke(UUID sessionId, Instant revokedAt);
 
     void revokeOthers(UUID userId, UUID currentSessionId, Instant revokedAt);
+
+    default int revokeAll(UUID userId, Instant revokedAt) {
+        return 0;
+    }
 
     boolean isActive(UUID sessionId, Instant now);
 

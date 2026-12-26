@@ -2,6 +2,7 @@ package kh.edu.istad.iam.domain.usecase;
 
 import kh.edu.istad.iam.domain.command.CreatePermissionCommand;
 import kh.edu.istad.iam.domain.entity.Permission;
+import kh.edu.istad.iam.domain.exception.ConflictDomainException;
 import kh.edu.istad.iam.domain.mapper.IamMapper;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.PermissionRepository;
@@ -47,7 +48,7 @@ public class CreatePermissionUseCase {
         String permissionName = resource + ":" + action;
 
         if (permissionRepository.existsByName(permissionName)) {
-            throw new IllegalArgumentException(
+            throw new ConflictDomainException(
                     "Permission already exists: " + permissionName
             );
         }

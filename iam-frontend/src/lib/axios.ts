@@ -7,6 +7,17 @@ export const http = axios.create({
   headers: { "Content-Type": "application/json" }
 });
 
+export function hasStoredOidcAccessToken() {
+  try {
+    const stored = sessionStorage.getItem(OIDC_STORAGE_KEY);
+    if (!stored) return false;
+    const user = JSON.parse(stored) as { access_token?: unknown };
+    return typeof user.access_token === "string" && user.access_token.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 http.interceptors.request.use((config) => {
   const stored = sessionStorage.getItem(OIDC_STORAGE_KEY);
   if (stored) {
@@ -22,7 +33,7 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use((response) => response, (error: unknown) => {
   if (axios.isAxiosError(error)) {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && hasStoredOidcAccessToken()) {
       window.dispatchEvent(new CustomEvent("iam:session-expired"));
     } else if (error.response?.status === 403) {
       window.dispatchEvent(new CustomEvent("iam:forbidden"));

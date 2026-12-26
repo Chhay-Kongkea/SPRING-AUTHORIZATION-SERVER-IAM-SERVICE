@@ -22,13 +22,17 @@ public class ListPermissionsUseCase {
     }
 
     public PageResult<PermissionResult> execute(PageQuery query) {
+        return execute(query, null, null);
+    }
+
+    public PageResult<PermissionResult> execute(PageQuery query, String search, Boolean active) {
 
         if (query == null) {
             throw new IllegalArgumentException("Page query is required");
         }
 
         PageResult<Permission> permissionPage =
-                permissionRepository.findAll(query);
+                permissionRepository.findAll(query, search, active);
 
         List<PermissionResult> results = permissionPage.content()
                 .stream()

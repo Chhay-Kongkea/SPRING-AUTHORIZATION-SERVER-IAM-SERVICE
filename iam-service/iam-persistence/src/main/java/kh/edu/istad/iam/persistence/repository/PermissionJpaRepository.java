@@ -25,4 +25,17 @@ public interface PermissionJpaRepository
     org.springframework.data.domain.Page<PermissionJpaEntity> findAllByDeletedFalse(
             org.springframework.data.domain.Pageable pageable);
 
+    @Query("""
+            select p from PermissionJpaEntity p where p.deleted = false
+            and (:search is null or lower(p.name) like lower(concat('%', :search, '%'))
+                 or lower(p.resource) like lower(concat('%', :search, '%'))
+                 or lower(p.action) like lower(concat('%', :search, '%'))
+                 or lower(coalesce(p.description, '')) like lower(concat('%', :search, '%')))
+            and (:active is null or p.active = :active)
+            """)
+    org.springframework.data.domain.Page<PermissionJpaEntity> search(
+            @Param("search") String search,
+            @Param("active") Boolean active,
+            org.springframework.data.domain.Pageable pageable);
+
 }

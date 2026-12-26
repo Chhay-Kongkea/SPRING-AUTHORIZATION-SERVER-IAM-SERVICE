@@ -16,6 +16,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       "/api": "http://localhost:9000",
+      "/csrf": "http://localhost:9000",
       "/oauth2": "http://localhost:9000",
       "/.well-known": "http://localhost:9000",
       "/connect": "http://localhost:9000",

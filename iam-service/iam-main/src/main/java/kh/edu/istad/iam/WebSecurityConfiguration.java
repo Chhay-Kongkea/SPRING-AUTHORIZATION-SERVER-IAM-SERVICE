@@ -1,4 +1,3 @@
-
 package kh.edu.istad.iam;
 
 import kh.edu.istad.iam.infrastructure.social.IamOAuth2UserService;
@@ -21,6 +20,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
@@ -58,10 +58,12 @@ public class WebSecurityConfiguration {
 
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
                 )
 
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
+                                "/csrf",
                                 "/login",
                                 "/register",
                                 "/auth/telegram/callback",

@@ -18,4 +18,6 @@ export const OIDC_CONFIG = {
   onSigninCallback: () => window.history.replaceState({}, document.title, "/oidc/callback")
 };
 
-export const OIDC_STORAGE_KEY = `user:${authority}:${clientId}`;
+// oidc-client-ts uses this exact key for the WebStorageStateStore user record.
+// The API interceptor reads the access token from the same record after PKCE.
+export const OIDC_STORAGE_KEY = `oidc.user:${authority}:${clientId}`;

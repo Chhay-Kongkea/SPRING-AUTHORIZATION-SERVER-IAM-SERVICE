@@ -4,20 +4,21 @@ import kh.edu.istad.iam.domain.command.GrantPermissionsToUserCommand;
 import kh.edu.istad.iam.domain.entity.Permission;
 import kh.edu.istad.iam.domain.entity.User;
 import kh.edu.istad.iam.domain.entity.UserPermission;
-import kh.edu.istad.iam.domain.result.PermissionGrantResult;
+import kh.edu.istad.iam.domain.exception.ForbiddenDomainException;
 import kh.edu.istad.iam.domain.exception.NotFoundDomainException;
 import kh.edu.istad.iam.domain.port.out.CurrentActorProvider;
 import kh.edu.istad.iam.domain.port.out.PermissionRepository;
 import kh.edu.istad.iam.domain.port.out.UserRepository;
-import kh.edu.istad.iam.domain.valueobject.PermissionId;
+import kh.edu.istad.iam.domain.result.PermissionGrantResult;
 import kh.edu.istad.iam.domain.valueobject.PermissionEffect;
+import kh.edu.istad.iam.domain.valueobject.PermissionId;
 import kh.edu.istad.iam.domain.valueobject.UserId;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -38,49 +39,39 @@ public class GrantPermissionsToUserUseCase {
     }
 
     public List<PermissionGrantResult> execute(GrantPermissionsToUserCommand command) {
-
         Objects.requireNonNull(command, "Command cannot be null");
         Objects.requireNonNull(command.userId(), "User ID cannot be null");
         Objects.requireNonNull(command.permissionIds(), "Permission IDs cannot be null");
         Objects.requireNonNull(command.effect(), "Permission effect cannot be null");
 
         if (command.permissionIds().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "At least one permission must be provided"
-            );
+            throw new IllegalArgumentException("At least one permission must be provided");
         }
 
         Set<UUID> uniqueIds = new HashSet<>(command.permissionIds());
-
         if (uniqueIds.size() != command.permissionIds().size()) {
-            throw new IllegalArgumentException(
-                    "Duplicate permission IDs are not allowed"
-            );
+            throw new IllegalArgumentException("Duplicate permission IDs are not allowed");
         }
 
-        User user = userRepository.findById(
-                new UserId(command.userId())
-        ).orElseThrow(() -> new NotFoundDomainException(
-                "User not found: " + command.userId()
-        ));
+        User user = userRepository.findById(new UserId(command.userId()))
+                .orElseThrow(() -> new NotFoundDomainException("User not found: " + command.userId()));
+
+        boolean actorIsAdminOrSystem = currentActorProvider.isSystemActor()
+                || currentActorProvider.hasAuthority("ROLE_ADMIN");
 
         for (UUID permissionUuid : command.permissionIds()) {
+            Objects.requireNonNull(permissionUuid, "Permission ID cannot be null");
 
-            Objects.requireNonNull(
-                    permissionUuid,
-                    "Permission ID cannot be null"
-            );
-
-            Permission permission = permissionRepository.findById(
-                    new PermissionId(permissionUuid)
-            ).orElseThrow(() -> new NotFoundDomainException(
-                    "Permission not found: " + permissionUuid
-            ));
+            Permission permission = permissionRepository.findById(new PermissionId(permissionUuid))
+                    .orElseThrow(() -> new NotFoundDomainException("Permission not found: " + permissionUuid));
 
             if (!permission.isActive()) {
-                throw new IllegalStateException(
-                        "Cannot grant inactive permission: " + permission.getName()
-                );
+                throw new IllegalStateException("Cannot grant inactive permission: " + permission.getName());
+            }
+
+            if (!actorIsAdminOrSystem && !currentActorProvider.hasAuthority(permission.getName())) {
+                throw new ForbiddenDomainException(
+                        "Cannot assign permission you do not hold: " + permission.getName());
             }
         }
 

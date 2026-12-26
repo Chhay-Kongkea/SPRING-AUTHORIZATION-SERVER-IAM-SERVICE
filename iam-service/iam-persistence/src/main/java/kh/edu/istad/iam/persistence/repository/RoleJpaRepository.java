@@ -24,4 +24,15 @@ public interface RoleJpaRepository extends JpaRepository<RoleJpaEntity, Long> {
     org.springframework.data.domain.Page<RoleJpaEntity> findAllByDeletedFalse(
             org.springframework.data.domain.Pageable pageable);
 
+    @Query("""
+            select r from RoleJpaEntity r where r.deleted = false
+            and (:search is null or lower(r.name) like lower(concat('%', :search, '%'))
+                 or lower(coalesce(r.description, '')) like lower(concat('%', :search, '%')))
+            and (:active is null or r.active = :active)
+            """)
+    org.springframework.data.domain.Page<RoleJpaEntity> search(
+            @Param("search") String search,
+            @Param("active") Boolean active,
+            org.springframework.data.domain.Pageable pageable);
+
 }

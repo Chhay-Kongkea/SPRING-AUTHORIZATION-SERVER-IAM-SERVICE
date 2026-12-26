@@ -55,6 +55,17 @@ public class JdbcSecuritySessionRepository implements SecuritySessionRepository 
     }
 
     @Override
+    public List<SecuritySessionResult> findAllByUserId(UUID userId, Instant now) {
+        return jdbc.query("""
+                select id, user_uuid, authorization_id, created_at, last_activity_at, expires_at,
+                       ip_address, user_agent, revoked_at
+                  from iam_security_session
+                 where user_uuid = ?
+                 order by last_activity_at desc
+                """, (rs, rowNum) -> map(rs, null), userId);
+    }
+
+    @Override
     public Optional<SecuritySessionResult> findById(UUID sessionId) {
         return jdbc.query("""
                 select id, user_uuid, authorization_id, created_at, last_activity_at, expires_at,
@@ -75,6 +86,14 @@ public class JdbcSecuritySessionRepository implements SecuritySessionRepository 
                 update iam_security_session set revoked_at = ?
                  where user_uuid = ? and revoked_at is null and id <> ? and expires_at > current_timestamp
                 """, Timestamp.from(revokedAt), userId, currentSessionId);
+    }
+
+    @Override
+    public int revokeAll(UUID userId, Instant revokedAt) {
+        return jdbc.update("""
+                update iam_security_session set revoked_at = ?
+                 where user_uuid = ? and revoked_at is null
+                """, Timestamp.from(revokedAt), userId);
     }
 
     @Override
