@@ -25,6 +25,7 @@ public class AssignPermissionsToRoleUseCase {
     private final CurrentActorProvider currentActorProvider;
 
     public AssignPermissionsToRoleUseCase(
+
             RoleRepository roleRepository,
             PermissionRepository permissionRepository,
             CurrentActorProvider currentActorProvider

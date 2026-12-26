@@ -1,0 +1,37 @@
+{
+  "brand": "IAM Platform",
+  "signIn": "Sign in",
+  "signOut": "Sign out",
+  "loading": "Loading…",
+  "language": "Language",
+  "sessionExpired": "Your session expired. Please sign in again.",
+  "loginHint": "Use your IAM account to continue securely.",
+  "welcomeTitle": "Welcome back",
+  "welcomeText": "Secure access to your identity, applications, and permissions.",
+  "allRightsReserved": "All rights reserved.",
+  "oidcNotice": "You will be redirected to the IAM authorization server to authenticate securely.",
+  "continueToSignIn": "Continue to sign in",
+  "redirecting": "Redirecting…",
+  "noAccount": "Don't have an account?",
+  "createAccount": "Create account",
+  "registerWelcomeText": "Create your secure IAM account in a few simple steps.",
+  "registerHint": "Enter your details to create an account.",
+  "username": "Username",
+  "email": "Email",
+  "givenName": "Given name",
+  "familyName": "Family name",
+  "password": "Password",
+  "confirmPassword": "Confirm password",
+  "registrationFailed": "Registration failed. Please check your details and try again.",
+  "saving": "Creating account…",
+  "alreadyHaveAccount": "Already have an account?"
+  ,"usernameOrEmail": "Username or email"
+  ,"usernamePlaceholder": "Enter your username or email"
+  ,"passwordPlaceholder": "Enter your password"
+  ,"forgotPassword": "Forgot password?"
+  ,"showPassword": "Show"
+  ,"hidePassword": "Hide"
+  ,"orContinueWith": "OR CONTINUE WITH"
+  ,"accountActivity": "Account activity"
+  ,"deactivation": "Deactivate account"
+}
